@@ -1,0 +1,359 @@
+package com.habits.app.ui.viewmodel
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.habits.app.data.local.AppRuleEntity
+import com.habits.app.data.local.EnforcementMethod
+import com.habits.app.data.local.FocusScheduleEntity
+import com.habits.app.data.prefs.HabitsPrefsStore
+import com.habits.app.domain.limiter.RuleEvaluator
+import com.habits.app.domain.limiter.RulesRepository
+import com.habits.app.domain.usage.CalendarDayRecord
+import com.habits.app.domain.usage.DashboardUsageReport
+import com.habits.app.domain.usage.InstalledApp
+import com.habits.app.domain.usage.TrackedAppItem
+import com.habits.app.domain.usage.UsageRepository
+import com.habits.app.service.HabitsNotificationListenerService
+import com.habits.app.service.HabitsShieldService
+import com.habits.app.util.HabitsPermissionsState
+import com.habits.app.util.PermissionHelper
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.YearMonth
+import javax.inject.Inject
+
+data class HabitsUiState(
+    val permissions: HabitsPermissionsState = HabitsPermissionsState(false, false, false, false),
+    val shieldOn: Boolean = true,
+    val diffractionBoost: Boolean = false,
+    val dailyGoalMinutes: Int = 180,
+    val insightDismissedToday: Boolean = false,
+    val dashboard: DashboardUsageReport? = null,
+    val rules: List<AppRuleEntity> = emptyList(),
+    val schedules: List<FocusScheduleEntity> = emptyList(),
+    val installedApps: List<InstalledApp> = emptyList(),
+    val trackedApps: List<TrackedAppItem> = emptyList(),
+    val focusRunning: Boolean = false,
+    val focusSecondsRemaining: Long = 42 * 60L + 15L,
+    val calendarMonth: YearMonth = YearMonth.now(),
+    val calendarDays: List<CalendarDayRecord> = emptyList()
+)
+
+@HiltViewModel
+class HabitsViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val usageRepository: UsageRepository,
+    private val rulesRepository: RulesRepository,
+    private val prefs: HabitsPrefsStore
+) : ViewModel() {
+
+    private val permsFlow = MutableStateFlow(PermissionHelper.getState(context))
+    private val shieldFlow = MutableStateFlow(prefs.shieldEnabled)
+    private val diffractFlow = MutableStateFlow(prefs.diffractionBoost)
+    private val goalFlow = MutableStateFlow(prefs.dailyGoalMinutes)
+    private val insightDismissedFlow = MutableStateFlow(
+        prefs.insightDismissedEpochDay == LocalDate.now().toEpochDay()
+    )
+    private val dashboardFlow = MutableStateFlow<DashboardUsageReport?>(null)
+    private val installedFlow = MutableStateFlow<List<InstalledApp>>(emptyList())
+    private val focusRunningFlow = MutableStateFlow(prefs.isFocusRunning)
+    private val focusSecondsFlow = MutableStateFlow(computeRemainingSeconds())
+    private val calendarMonthFlow = MutableStateFlow(YearMonth.now())
+    private val calendarDaysFlow = MutableStateFlow<List<CalendarDayRecord>>(emptyList())
+
+    val uiState: StateFlow<HabitsUiState> = combine(
+        permsFlow,
+        shieldFlow,
+        diffractFlow,
+        goalFlow,
+        insightDismissedFlow,
+        dashboardFlow,
+        rulesRepository.observeRules(),
+        rulesRepository.observeSchedules(),
+        installedFlow,
+        focusRunningFlow,
+        focusSecondsFlow,
+        calendarMonthFlow,
+        calendarDaysFlow
+    ) { arr ->
+        val perms = arr[0] as HabitsPermissionsState
+        val shield = arr[1] as Boolean
+        val boost = arr[2] as Boolean
+        val goal = arr[3] as Int
+        val dismissed = arr[4] as Boolean
+        val dash = arr[5] as DashboardUsageReport?
+        @Suppress("UNCHECKED_CAST")
+        val rules = arr[6] as List<AppRuleEntity>
+        @Suppress("UNCHECKED_CAST")
+        val schedules = arr[7] as List<FocusScheduleEntity>
+        @Suppress("UNCHECKED_CAST")
+        val installed = arr[8] as List<InstalledApp>
+        val fRun = arr[9] as Boolean
+        val fSec = arr[10] as Long
+        val month = arr[11] as YearMonth
+        @Suppress("UNCHECKED_CAST")
+        val calDays = arr[12] as List<CalendarDayRecord>
+
+        val tracked = buildTrackedAppItems(dash, rules)
+
+        HabitsUiState(
+            permissions = perms,
+            shieldOn = shield,
+            diffractionBoost = boost,
+            dailyGoalMinutes = goal,
+            insightDismissedToday = dismissed,
+            dashboard = dash,
+            rules = rules,
+            schedules = schedules,
+            installedApps = installed,
+            trackedApps = tracked,
+            focusRunning = fRun,
+            focusSecondsRemaining = fSec,
+            calendarMonth = month,
+            calendarDays = calDays
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HabitsUiState())
+
+    init {
+        viewModelScope.launch {
+            rulesRepository.seedDefaultRulesIfNeeded()
+            installedFlow.value = usageRepository.getInstalledApps()
+            refreshAll()
+        }
+        viewModelScope.launch {
+            while (true) {
+                if (prefs.isFocusRunning) {
+                    val rem = computeRemainingSeconds()
+                    focusSecondsFlow.value = rem
+                    if (rem <= 0L) {
+                        prefs.isFocusRunning = false
+                        focusRunningFlow.value = false
+                    }
+                }
+                delay(1_000L)
+            }
+        }
+    }
+
+    fun refreshAll() {
+        viewModelScope.launch {
+            permsFlow.value = PermissionHelper.getState(context)
+            val totalPrevented = rulesRepository.getAllRules().sumOf { it.preventedCount }
+            val report = usageRepository.getDashboardReport(prefs.dailyGoalMinutes, totalPrevented)
+            dashboardFlow.value = report
+            calendarDaysFlow.value = usageRepository.getMonthCalendar(
+                month = calendarMonthFlow.value,
+                dailyGoalMinutes = prefs.dailyGoalMinutes,
+                totalPreventedToday = totalPrevented
+            )
+        }
+    }
+
+    fun toggleShield() {
+        val next = !prefs.shieldEnabled
+        prefs.shieldEnabled = next
+        shieldFlow.value = next
+        HabitsShieldService.start(context)
+        HabitsNotificationListenerService.requestSweep(context)
+    }
+
+    fun toggleDiffractionBoost() {
+        val next = !prefs.diffractionBoost
+        prefs.diffractionBoost = next
+        diffractFlow.value = next
+    }
+
+    fun updateDailyGoal(minutes: Int) {
+        val clamped = minutes.coerceIn(30, 480)
+        prefs.dailyGoalMinutes = clamped
+        goalFlow.value = clamped
+        refreshAll()
+    }
+
+    fun dismissInsightToday() {
+        prefs.insightDismissedEpochDay = LocalDate.now().toEpochDay()
+        insightDismissedFlow.value = true
+    }
+
+    fun toggleFocusSession() {
+        if (prefs.isFocusRunning) {
+            val remMs = (prefs.focusEndEpochMs - System.currentTimeMillis()).coerceAtLeast(60_000L)
+            prefs.focusRemainingPausedMs = remMs
+            prefs.isFocusRunning = false
+            focusRunningFlow.value = false
+            focusSecondsFlow.value = remMs / 1000L
+        } else {
+            val remMs = prefs.focusRemainingPausedMs.takeIf { it > 1_000L } ?: (42 * 60_000L + 15_000L)
+            prefs.focusEndEpochMs = System.currentTimeMillis() + remMs
+            prefs.isFocusRunning = true
+            focusRunningFlow.value = true
+            focusSecondsFlow.value = remMs / 1000L
+        }
+        HabitsNotificationListenerService.requestSweep(context)
+    }
+
+    fun setFocusDuration(minutes: Int) {
+        val ms = minutes.coerceIn(5, 180) * 60_000L
+        prefs.focusRemainingPausedMs = ms
+        if (prefs.isFocusRunning) {
+            prefs.focusEndEpochMs = System.currentTimeMillis() + ms
+        }
+        focusSecondsFlow.value = ms / 1000L
+    }
+
+    fun adjustRuleLimit(rule: AppRuleEntity, deltaMinutes: Int) {
+        viewModelScope.launch {
+            val next = (rule.dailyLimitMinutes + deltaMinutes).coerceIn(5, 180)
+            rulesRepository.upsertRule(rule.copy(dailyLimitMinutes = next))
+        }
+    }
+
+    fun toggleRuleEnabled(rule: AppRuleEntity, enabled: Boolean) {
+        viewModelScope.launch {
+            rulesRepository.upsertRule(rule.copy(isEnabled = enabled))
+            HabitsNotificationListenerService.requestSweep(context)
+        }
+    }
+
+    fun setRuleMethod(rule: AppRuleEntity, method: EnforcementMethod) {
+        viewModelScope.launch {
+            rulesRepository.upsertRule(rule.copy(methodName = method.name))
+            HabitsNotificationListenerService.requestSweep(context)
+        }
+    }
+
+    fun cycleRuleNotifSeverity(rule: AppRuleEntity) {
+        viewModelScope.launch {
+            val nextPolicy = rule.notifSeverity.next()
+            rulesRepository.upsertRule(rule.copy(notifPolicyName = nextPolicy.name))
+            HabitsNotificationListenerService.requestSweep(context)
+        }
+    }
+
+    fun toggleAllTimeApp(app: InstalledApp) {
+        viewModelScope.launch {
+            val existing = uiState.value.rules.firstOrNull { it.packageName == app.packageName }
+            if (existing != null) {
+                rulesRepository.deleteRule(app.packageName)
+            } else {
+                rulesRepository.upsertRule(
+                    AppRuleEntity(
+                        packageName = app.packageName,
+                        appName = app.appName,
+                        dailyLimitMinutes = 30,
+                        methodName = EnforcementMethod.FRICTION.name,
+                        isEnabled = true
+                    )
+                )
+            }
+        }
+    }
+
+    fun addCustomSchedule(
+        name: String,
+        startMinute: Int,
+        endMinute: Int,
+        daysMask: Int,
+        appMethods: Map<String, EnforcementMethod>
+    ) {
+        viewModelScope.launch {
+            rulesRepository.upsertSchedule(
+                FocusScheduleEntity(
+                    name = name,
+                    startMinuteOfDay = startMinute,
+                    endMinuteOfDay = endMinute,
+                    daysMask = daysMask,
+                    appMethodsSerialized = RuleEvaluator.serializeAppMethods(appMethods),
+                    isEnabled = true
+                )
+            )
+            HabitsNotificationListenerService.requestSweep(context)
+        }
+    }
+
+    fun updateSchedule(schedule: FocusScheduleEntity) {
+        viewModelScope.launch {
+            rulesRepository.upsertSchedule(schedule)
+            HabitsNotificationListenerService.requestSweep(context)
+        }
+    }
+
+    fun toggleSchedule(id: Long, enabled: Boolean) {
+        viewModelScope.launch {
+            rulesRepository.toggleSchedule(id, enabled)
+            HabitsNotificationListenerService.requestSweep(context)
+        }
+    }
+
+    fun stepCalendarMonth(delta: Long) {
+        val next = calendarMonthFlow.value.plusMonths(delta)
+        calendarMonthFlow.value = next
+        viewModelScope.launch {
+            val totalPrevented = rulesRepository.getAllRules().sumOf { it.preventedCount }
+            calendarDaysFlow.value = usageRepository.getMonthCalendar(
+                month = next,
+                dailyGoalMinutes = prefs.dailyGoalMinutes,
+                totalPreventedToday = totalPrevented
+            )
+        }
+    }
+
+    private fun computeRemainingSeconds(): Long {
+        return if (prefs.isFocusRunning) {
+            ((prefs.focusEndEpochMs - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
+        } else {
+            (prefs.focusRemainingPausedMs / 1000L).coerceAtLeast(0L)
+        }
+    }
+
+    private fun buildTrackedAppItems(
+        dash: DashboardUsageReport?,
+        rules: List<AppRuleEntity>
+    ): List<TrackedAppItem> {
+        val ruleMap = rules.associateBy { it.packageName }
+        val todayUsage = dash?.appUsageTodayMap.orEmpty()
+        val weekLabels = dash?.weeklyDays?.map { it.shortDay } ?: listOf("M", "T", "W", "T", "F", "S", "S")
+
+        val packages = (ruleMap.keys + todayUsage.keys).distinct()
+        return packages.mapNotNull { pkg ->
+            val rule = ruleMap[pkg]
+            val entry = todayUsage[pkg]
+            val usedMins = ((entry?.foregroundMs ?: 0L) / 60_000L).toInt()
+            if (rule == null && usedMins <= 0) return@mapNotNull null
+
+            val limitMins = rule?.dailyLimitMinutes ?: 60
+            val appName = rule?.appName ?: entry?.appName ?: usageRepository.resolveAppName(pkg)
+            val method = rule?.method ?: EnforcementMethod.FRICTION
+            val realLast7 = dash?.appWeeklyHistory?.get(pkg)
+                ?: weekLabels.mapIndexed { idx, lbl -> lbl to if (idx == weekLabels.lastIndex) usedMins else 0 }
+            val activeHistDays = realLast7.filter { it.second > 0 }
+            val avgMins = if (activeHistDays.isNotEmpty()) {
+                (activeHistDays.sumOf { it.second }.toDouble() / activeHistDays.size).toInt()
+            } else {
+                usedMins
+            }
+            TrackedAppItem(
+                packageName = pkg,
+                appName = appName,
+                usedMinutesToday = usedMins,
+                limitMinutes = limitMins,
+                methodLabel = if (method == EnforcementMethod.TURN_OFF) "Blocked" else method.label,
+                isTurnedOff = rule?.isEnabled == true && method == EnforcementMethod.TURN_OFF,
+                sevenDayAvgMinutes = avgMins,
+                preventedCount = rule?.preventedCount ?: 0,
+                pickupsToday = entry?.launchCount ?: 0,
+                last7DaysMinutes = realLast7
+            )
+        }.sortedWith(compareByDescending<TrackedAppItem> { it.isTurnedOff }.thenByDescending { it.usedMinutesToday })
+            .take(12)
+    }
+}

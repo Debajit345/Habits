@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimalistic white contour + emerald Habits dot -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M36,33 L36,75 M72,33 L72,75 M36,54 L72,54"
+        android:strokeColor="#F4F6F8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="6.5" />
+    <path
+        android:fillColor="#62DF7D"
+        android:pathData="M72,33 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+</vector>

@@ -1,0 +1,215 @@
+package com.habits.app
+
+import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.FilterList
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.habits.app.service.HabitsShieldService
+import com.habits.app.ui.components.BreathingFrictionModal
+import com.habits.app.ui.components.DiffractionBackdrop
+import com.habits.app.ui.components.HabitsBottomDock
+import com.habits.app.ui.components.HabitsHeader
+import com.habits.app.ui.components.HabitsNavTab
+import com.habits.app.ui.components.PermissionsAndAboutModal
+import com.habits.app.ui.components.ShieldOffBanner
+import com.habits.app.ui.screens.LimitsFocusScreen
+import com.habits.app.ui.screens.UsageCalendarScreen
+import com.habits.app.ui.screens.UsageDashboardScreen
+import com.habits.app.ui.theme.HabitsColors
+import com.habits.app.ui.theme.HabitsTheme
+import com.habits.app.ui.viewmodel.HabitsViewModel
+import dagger.hilt.android.AndroidEntryPoint
+import androidx.fragment.app.FragmentActivity
+
+@AndroidEntryPoint
+class MainActivity : FragmentActivity() {
+
+    private val viewModel: HabitsViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        HabitsShieldService.start(applicationContext)
+
+        setContent {
+            HabitsTheme {
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                var currentTab by rememberSaveable { mutableStateOf(HabitsNavTab.USAGE) }
+
+                var showPermsModal by remember { mutableStateOf(false) }
+                var showHeaderBreathing by remember { mutableStateOf(false) }
+                var preventedFilterMode by remember { mutableStateOf(false) }
+
+                val lifecycleOwner = LocalLifecycleOwner.current
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            viewModel.refreshAll()
+                            HabitsShieldService.start(applicationContext)
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
+
+                val rightIcon = when (currentTab) {
+                    HabitsNavTab.USAGE -> Icons.Rounded.BlurOn
+                    HabitsNavTab.LIMITS -> Icons.Rounded.Air
+                    HabitsNavTab.CALENDAR -> Icons.Rounded.FilterList
+                }
+                val rightDesc = when (currentTab) {
+                    HabitsNavTab.USAGE -> "Toggle diffraction boost"
+                    HabitsNavTab.LIMITS -> "Breathing friction test"
+                    HabitsNavTab.CALENDAR -> "Filter calendar metric"
+                }
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    DiffractionBackdrop(boosted = uiState.diffractionBoost)
+
+                    Scaffold(
+                        containerColor = Color.Transparent,
+                        contentColor = HabitsColors.OnSurface,
+                        topBar = {
+                            Column {
+                                HabitsHeader(
+                                    grantedPermCount = uiState.permissions.grantedCount,
+                                    shieldOn = uiState.shieldOn,
+                                    rightActionIcon = rightIcon,
+                                    rightActionDescription = rightDesc,
+                                    onOpenPermissions = { showPermsModal = true },
+                                    onToggleShield = { viewModel.toggleShield() },
+                                    onRightAction = {
+                                        when (currentTab) {
+                                            HabitsNavTab.USAGE -> viewModel.toggleDiffractionBoost()
+                                            HabitsNavTab.LIMITS -> showHeaderBreathing = true
+                                            HabitsNavTab.CALENDAR -> preventedFilterMode = !preventedFilterMode
+                                        }
+                                    }
+                                )
+                                ShieldOffBanner(visible = !uiState.shieldOn)
+                            }
+                        },
+                        bottomBar = {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                Color.Transparent,
+                                                HabitsColors.Surface.copy(alpha = 0.88f),
+                                                HabitsColors.Surface
+                                            )
+                                        )
+                                    )
+                                    .navigationBarsPadding()
+                            ) {
+                                HabitsBottomDock(
+                                    selectedTab = currentTab,
+                                    onSelect = { tab -> currentTab = tab }
+                                )
+                            }
+                        }
+                    ) { innerPadding ->
+                        AnimatedContent(
+                            targetState = currentTab,
+                            transitionSpec = {
+                                val from = initialState.ordinal
+                                val to = targetState.ordinal
+                                val dir = if (to >= from) 1 else -1
+                                (slideInHorizontally(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium)) { it / 8 * dir } +
+                                    fadeIn(tween(160, delayMillis = 40))) togetherWith
+                                    (slideOutHorizontally(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium)) { -it / 8 * dir } +
+                                        fadeOut(tween(90)))
+                            },
+                            label = "mainTabSwitch",
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = (innerPadding.calculateTopPadding() - 20.dp).coerceAtLeast(0.dp))
+                                .alpha(if (uiState.shieldOn) 1f else 0.72f)
+                        ) { tab ->
+                            when (tab) {
+                                HabitsNavTab.USAGE -> UsageDashboardScreen(
+                                    uiState = uiState,
+                                    onUpdateDailyGoal = viewModel::updateDailyGoal,
+                                    onDismissInsight = viewModel::dismissInsightToday,
+                                    onNavigateToLimits = { currentTab = HabitsNavTab.LIMITS }
+                                )
+                                HabitsNavTab.LIMITS -> LimitsFocusScreen(
+                                    uiState = uiState,
+                                    onToggleFocus = viewModel::toggleFocusSession,
+                                    onSetFocusDuration = viewModel::setFocusDuration,
+                                    onAdjustRuleLimit = viewModel::adjustRuleLimit,
+                                    onToggleRuleEnabled = viewModel::toggleRuleEnabled,
+                                    onSetRuleMethod = viewModel::setRuleMethod,
+                                    onCycleNotifSeverity = viewModel::cycleRuleNotifSeverity,
+                                    onToggleAllTimeApp = viewModel::toggleAllTimeApp,
+                                    onAddCustomSchedule = viewModel::addCustomSchedule,
+                                    onUpdateSchedule = viewModel::updateSchedule,
+                                    onToggleSchedule = viewModel::toggleSchedule
+                                )
+                                HabitsNavTab.CALENDAR -> UsageCalendarScreen(
+                                    uiState = uiState,
+                                    preventedFilterMode = preventedFilterMode,
+                                    onStepMonth = viewModel::stepCalendarMonth
+                                )
+                            }
+                        }
+                    }
+
+                    if (showPermsModal) {
+                        PermissionsAndAboutModal(
+                            permState = uiState.permissions,
+                            onDismiss = { showPermsModal = false }
+                        )
+                    }
+
+                    if (showHeaderBreathing) {
+                        BreathingFrictionModal(
+                            appName = "Focus Shield",
+                            subtitle = "Take a mindful breath before switching context.",
+                            onStayFocused = { showHeaderBreathing = false },
+                            onOpenFiveMin = { showHeaderBreathing = false }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
