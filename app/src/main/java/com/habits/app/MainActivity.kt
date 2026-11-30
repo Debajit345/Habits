@@ -14,6 +14,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -195,8 +197,8 @@ class MainActivity : FragmentActivity() {
                                             Brush.verticalGradient(
                                                 listOf(
                                                     Color.Transparent,
-                                                    HabitsColors.Surface.copy(alpha = 0.72f),
-                                                    HabitsColors.SurfaceCanvasBottom.copy(alpha = 0.92f)
+                                                    HabitsColors.SurfaceCanvasBottom.copy(alpha = 0.28f),
+                                                    HabitsColors.SurfaceCanvasBottom.copy(alpha = 0.50f)
                                                 )
                                             )
                                         )
@@ -215,10 +217,12 @@ class MainActivity : FragmentActivity() {
                                     val from = initialState.ordinal
                                     val to = targetState.ordinal
                                     val dir = if (to >= from) 1 else -1
-                                    (slideInHorizontally(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium)) { it / 8 * dir } +
-                                        fadeIn(tween(160, delayMillis = 40))) togetherWith
-                                        (slideOutHorizontally(spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium)) { -it / 8 * dir } +
-                                            fadeOut(tween(90)))
+                                    (slideInHorizontally(spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)) { it / 10 * dir } +
+                                        scaleIn(initialScale = 0.985f, animationSpec = tween(220)) +
+                                        fadeIn(tween(180, delayMillis = 30))) togetherWith
+                                        (slideOutHorizontally(spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)) { -it / 10 * dir } +
+                                            scaleOut(targetScale = 0.985f, animationSpec = tween(150)) +
+                                            fadeOut(tween(110)))
                                 },
                                 label = "mainTabSwitch",
                                 modifier = Modifier

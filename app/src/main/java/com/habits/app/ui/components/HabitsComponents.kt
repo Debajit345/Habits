@@ -106,7 +106,7 @@ fun DiffractionBackdrop(
     boosted: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val alphaScale = if (boosted) 1.35f else 0.95f
+    val alphaScale = if (boosted) 1.25f else 0.90f
     Canvas(
         modifier = modifier
             .fillMaxSize()
@@ -123,33 +123,26 @@ fun DiffractionBackdrop(
     ) {
         val w = size.width
         val h = size.height
-        // Multi-directional spatial ambient light sources over neutral grey for surrounding glass refraction
+        // Apple Music-inspired hero ambient wash at top, letting content & glass tabs breathe
         drawRect(
             brush = Brush.radialGradient(
                 listOf(HabitsColors.DiffractSky.copy(alpha = 0.14f * alphaScale), Color.Transparent),
-                center = Offset(w * 0.14f, h * 0.08f),
-                radius = w * 0.95f
+                center = Offset(w * 0.18f, h * 0.06f),
+                radius = w * 0.92f
             )
         )
         drawRect(
             brush = Brush.radialGradient(
-                listOf(HabitsColors.Primary.copy(alpha = 0.11f * alphaScale), Color.Transparent),
-                center = Offset(w * 0.86f, h * 0.14f),
+                listOf(HabitsColors.Primary.copy(alpha = 0.12f * alphaScale), Color.Transparent),
+                center = Offset(w * 0.84f, h * 0.12f),
+                radius = w * 0.86f
+            )
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                listOf(HabitsColors.DiffractMagenta.copy(alpha = 0.055f * alphaScale), Color.Transparent),
+                center = Offset(w * 0.50f, h * 0.92f),
                 radius = w * 0.88f
-            )
-        )
-        drawRect(
-            brush = Brush.radialGradient(
-                listOf(HabitsColors.DiffractMagenta.copy(alpha = 0.07f * alphaScale), Color.Transparent),
-                center = Offset(w * 0.20f, h * 0.62f),
-                radius = w * 0.85f
-            )
-        )
-        drawRect(
-            brush = Brush.radialGradient(
-                listOf(HabitsColors.DiffractAmber.copy(alpha = 0.06f * alphaScale), Color.Transparent),
-                center = Offset(w * 0.84f, h * 0.86f),
-                radius = w * 0.80f
             )
         )
     }
@@ -466,8 +459,8 @@ private fun LiquidGlassSwitcherTrack(
                 val r = size.height * 0.5f
                 val bgBrush = Brush.verticalGradient(
                     listOf(
-                        HabitsColors.SurfaceContainerHigh.copy(alpha = 0.78f),
-                        HabitsColors.SurfaceContainerLow.copy(alpha = if (trackTone == LiquidGlassTone.ELEVATED) 0.84f else 0.72f)
+                        HabitsColors.SurfaceContainerHigh.copy(alpha = 0.58f),
+                        HabitsColors.SurfaceContainerLow.copy(alpha = if (trackTone == LiquidGlassTone.ELEVATED) 0.68f else 0.52f)
                     )
                 )
                 onDrawBehind {
@@ -602,32 +595,36 @@ fun HabitsSwitch(
     modifier: Modifier = Modifier
 ) {
     val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 20.dp else 0.dp,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (checked) 22.dp else 0.dp,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
         label = "switchThumb"
+    )
+    val trackColor by animateColorAsState(
+        targetValue = if (checked) HabitsColors.Primary else Color(0xFF353844),
+        animationSpec = tween(durationMillis = 180),
+        label = "switchTrack"
     )
     Box(
         modifier = modifier
-            .width(48.dp)
+            .width(50.dp)
             .height(28.dp)
-            .liquidGlassSurface(
-                shape = CircleShape,
-                tone = if (checked) LiquidGlassTone.PRIMARY else LiquidGlassTone.REGULAR,
-                interactiveBoost = checked
-            )
-            .clickable { onCheckedChange(!checked) }
+            .clip(CircleShape)
+            .background(trackColor)
+            .border(0.6.dp, Color.White.copy(alpha = if (checked) 0.20f else 0.10f), CircleShape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { onCheckedChange(!checked) }
             .padding(3.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         Box(
             modifier = Modifier
                 .offset(x = thumbOffset)
-                .size(20.dp)
-                .liquidGlassSurface(
-                    shape = CircleShape,
-                    tone = if (checked) LiquidGlassTone.PROMINENT else LiquidGlassTone.REGULAR,
-                    interactiveBoost = checked
-                )
+                .size(22.dp)
+                .shadow(elevation = 4.dp, shape = CircleShape, clip = false)
+                .clip(CircleShape)
+                .background(Color.White)
         )
     }
 }
@@ -674,11 +671,11 @@ fun HabitsBottomDock(
         itemCount = HabitsNavTab.entries.size,
         selectedIndex = selectedIdx,
         onSelect = { idx -> onSelect(HabitsNavTab.entries[idx]) },
-        barHeight = 58.dp,
-        trackTone = LiquidGlassTone.ELEVATED,
+        barHeight = 56.dp,
+        trackTone = LiquidGlassTone.REGULAR,
         modifier = modifier
-            .padding(horizontal = 16.dp, vertical = 14.dp)
-            .shadow(18.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.65f), spotColor = Color.Black.copy(alpha = 0.65f))
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .shadow(16.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.55f), spotColor = Color.Black.copy(alpha = 0.55f))
     ) { idx, activeFraction ->
         val tab = HabitsNavTab.entries[idx]
         val proximity = (1f - abs(activeFraction - idx)).coerceIn(0f, 1f)

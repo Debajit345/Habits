@@ -45,13 +45,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.habits.app.domain.usage.CalendarDayRecord
-import com.habits.app.ui.components.CardDiffractionGlow
-import com.habits.app.ui.components.LiquidGlassCard
+import com.habits.app.ui.components.AppleHairlineDivider
+import com.habits.app.ui.components.AppleInsetGroupedSection
 import com.habits.app.ui.components.LiquidGlassIconButton
-import com.habits.app.ui.components.LiquidGlassInnerWell
 import com.habits.app.ui.components.LiquidGlassTone
 import com.habits.app.ui.components.formatHrsMins
-import com.habits.app.ui.components.liquidGlassSurface
 import com.habits.app.ui.theme.HabitsColors
 import com.habits.app.ui.viewmodel.HabitsUiState
 import java.time.Instant
@@ -102,63 +100,58 @@ fun UsageCalendarScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(top = 16.dp, bottom = 128.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(top = 8.dp, bottom = 124.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // 1. Compact 2-Column Heatmap Card
-        LiquidGlassCard(
-            cornerRadius = 24.dp,
-            tone = LiquidGlassTone.SURFACE,
-            ambientLeftColor = HabitsColors.Primary,
-            ambientRightColor = HabitsColors.DiffractSky,
+        // 1. Open Month Header + Lightweight Stepper Controls
+        Row(
             modifier = Modifier
-                .pointerInput(uiState.calendarMonth) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = {
-                            if (dragAccum > 70f) onStepMonth(-1)
-                            else if (dragAccum < -70f) onStepMonth(1)
-                            dragAccum = 0f
-                        },
-                        onDragCancel = { dragAccum = 0f },
-                        onHorizontalDrag = { _, dragAmount -> dragAccum += dragAmount }
-                    )
-                }
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            CardDiffractionGlow(
-                boosted = uiState.diffractionBoost,
-                modifier = Modifier.matchParentSize()
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = uiState.calendarMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US)),
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = HabitsColors.OnSurface
+                )
+                Text(
+                    text = "${loggedDays.size}d logged · ${if (preventedFilterMode) "Preventions" else "Screen Time"}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (uiState.diffractionBoost) HabitsColors.DiffractCyan else HabitsColors.Primary
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CircleStepButton(icon = Icons.Rounded.ChevronLeft, onClick = { onStepMonth(-1) })
+                CircleStepButton(icon = Icons.Rounded.ChevronRight, onClick = { onStepMonth(1) })
+            }
+        }
+
+        // 2. Clean 2-Column Heatmap + Open Metrics Inset Grouped Panel
+        AppleInsetGroupedSection(
+            cornerRadius = 22.dp,
+            modifier = Modifier.pointerInput(uiState.calendarMonth) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        if (dragAccum > 70f) onStepMonth(-1)
+                        else if (dragAccum < -70f) onStepMonth(1)
+                        dragAccum = 0f
+                    },
+                    onDragCancel = { dragAccum = 0f },
+                    onHorizontalDrag = { _, dragAmount -> dragAccum += dragAmount }
+                )
+            }
+        ) {
             Column(
-                modifier = Modifier.padding(18.dp),
+                modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = uiState.calendarMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US)),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = HabitsColors.OnSurface
-                        )
-                        Text(
-                            text = "${loggedDays.size}d logged · ${if (preventedFilterMode) "Preventions" else "Screen Time"}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = HabitsColors.Primary
-                        )
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CircleStepButton(icon = Icons.Rounded.ChevronLeft, onClick = { onStepMonth(-1) })
-                        CircleStepButton(icon = Icons.Rounded.ChevronRight, onClick = { onStepMonth(1) })
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.Top
                 ) {
                     // Left: 7-column compact GitHub heatmap grid
@@ -244,7 +237,9 @@ fun UsageCalendarScreen(
                             value = if (streak == 1) "1 day" else "$streak days",
                             valueColor = HabitsColors.Primary
                         )
+                        AppleHairlineDivider(startIndent = 0.dp)
                         CompactStatBlock(label = "DAILY AVG", value = formatHrsMins(avgMins), valueColor = HabitsColors.OnSurface)
+                        AppleHairlineDivider(startIndent = 0.dp)
 
                         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Row(
@@ -273,11 +268,23 @@ fun UsageCalendarScreen(
             }
         }
 
-        // 2. Selected Day Inspector Card
-        selectedDay?.let { day ->
-            val dateObj = LocalDate.ofEpochDay(day.epochDay)
-            val dateTitle = dateObj.format(DateTimeFormatter.ofPattern("MMM dd", Locale.US)).uppercase(Locale.US)
-            LiquidGlassCard(cornerRadius = 20.dp, tone = LiquidGlassTone.SURFACE) {
+        // 3. Selected Day Inspector + Annual Prediction Grouped Summary
+        val totalSavedToday = uiState.rules.sumOf { it.preventedCount }
+        val annualSaved = (avgSaved * 365.0).roundToInt().coerceAtLeast(totalSavedToday * 30)
+        val dailySurplusMins = if (loggedDays.isEmpty()) 0 else (uiState.dailyGoalMinutes - avgMins).coerceAtLeast(0)
+        val annualHoursFromSurplus = (dailySurplusMins * 365) / 60
+        val annualHoursFromBlocks = ((annualSaved * 4.0) / 60.0).roundToInt()
+        val annualHoursSaved = annualHoursFromSurplus + annualHoursFromBlocks
+        val annualWeeksText = if (annualHoursSaved >= 168) {
+            String.format(Locale.US, "%.1f wks", annualHoursSaved / 168.0)
+        } else {
+            "${annualHoursSaved}h"
+        }
+
+        AppleInsetGroupedSection(cornerRadius = 22.dp) {
+            selectedDay?.let { day ->
+                val dateObj = LocalDate.ofEpochDay(day.epochDay)
+                val dateTitle = dateObj.format(DateTimeFormatter.ofPattern("MMM dd", Locale.US)).uppercase(Locale.US)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -305,56 +312,38 @@ fun UsageCalendarScreen(
 
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
-                            .liquidGlassSurface(shape = CircleShape, tone = LiquidGlassTone.PRIMARY, interactiveBoost = true),
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(HabitsColors.Primary.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Verified,
                             contentDescription = null,
                             tint = HabitsColors.Primary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
+                AppleHairlineDivider(startIndent = 16.dp)
             }
-        }
 
-        // 3. Annual Prediction Card
-        val totalSavedToday = uiState.rules.sumOf { it.preventedCount }
-        val annualSaved = (avgSaved * 365.0).roundToInt().coerceAtLeast(totalSavedToday * 30)
-        val dailySurplusMins = if (loggedDays.isEmpty()) 0 else (uiState.dailyGoalMinutes - avgMins).coerceAtLeast(0)
-        val annualHoursFromSurplus = (dailySurplusMins * 365) / 60
-        val annualHoursFromBlocks = ((annualSaved * 4.0) / 60.0).roundToInt()
-        val annualHoursSaved = annualHoursFromSurplus + annualHoursFromBlocks
-        val annualWeeksText = if (annualHoursSaved >= 168) {
-            String.format(Locale.US, "%.1f wks", annualHoursSaved / 168.0)
-        } else {
-            "${annualHoursSaved}h"
-        }
-
-        LiquidGlassCard(
-            cornerRadius = 24.dp,
-            tone = LiquidGlassTone.SURFACE,
-            ambientLeftColor = HabitsColors.DiffractCyan,
-            ambientRightColor = HabitsColors.Primary
-        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Annual Prediction", style = MaterialTheme.typography.titleMedium, color = HabitsColors.OnSurface)
-                    Text("365 days", style = MaterialTheme.typography.labelSmall, color = HabitsColors.OnSurfaceVariant)
+                    Text("Annual Forecast", style = MaterialTheme.typography.titleMedium, color = HabitsColors.OnSurface)
+                    Text("365-day pace", style = MaterialTheme.typography.labelSmall, color = HabitsColors.OnSurfaceVariant)
                 }
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PredictionTile(
                         label = "Preventions",
                         value = "%,d×".format(Locale.US, annualSaved),
@@ -362,7 +351,7 @@ fun UsageCalendarScreen(
                         modifier = Modifier.weight(1f)
                     )
                     PredictionTile(
-                        label = "Time saved",
+                        label = "Time reclaimed",
                         value = annualWeeksText,
                         accentColor = HabitsColors.DiffractCyan,
                         modifier = Modifier.weight(1f)
@@ -390,11 +379,7 @@ private fun CircleStepButton(
 
 @Composable
 private fun CompactStatBlock(label: String, value: String, valueColor: Color) {
-    LiquidGlassInnerWell(
-        cornerRadius = 14.dp,
-        padding = PaddingValues(10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = HabitsColors.OnSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleMedium, color = valueColor)
     }
@@ -407,10 +392,11 @@ private fun PredictionTile(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    LiquidGlassInnerWell(
-        modifier = modifier,
-        cornerRadius = 16.dp,
-        padding = PaddingValues(14.dp),
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.White.copy(alpha = 0.04f))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = HabitsColors.OnSurfaceVariant)

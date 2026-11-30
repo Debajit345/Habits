@@ -15,51 +15,53 @@ import androidx.compose.ui.unit.sp
 import com.habits.app.R
 
 object HabitsColors {
-    // Apple Space-Grey / Graphite neutral palette + vibrant optical accents
-    val Primary = Color(0xFF4ADE80)
-    val OnPrimary = Color(0xFF042F16)
-    val PrimaryContainer = Color(0xFF14422B)
-    val OnPrimaryContainer = Color(0xFFD1FAE5)
+    // Apple Dark System Colors — crisp, balanced contrast without flat grey mud
+    val Primary = Color(0xFF30D158) // iOS System Green
+    val OnPrimary = Color(0xFF04290E)
+    val PrimaryContainer = Color(0xFF123620)
+    val OnPrimaryContainer = Color(0xFFBCF7CA)
 
-    val Secondary = Color(0xFF93C5FD)
-    val Tertiary = Color(0xFFFB7185)
-    val TertiaryContainer = Color(0xFF4C1D2A)
-    val OnTertiaryContainer = Color(0xFFFFE4E6)
+    val Secondary = Color(0xFF0A84FF) // iOS System Blue
+    val Tertiary = Color(0xFFFF375F) // Apple Music / Health Coral Pink
+    val TertiaryContainer = Color(0xFF471422)
+    val OnTertiaryContainer = Color(0xFFFFD9E1)
 
-    val Error = Color(0xFFFF6B72)
-    val ErrorContainer = Color(0xFF5A1A22)
-    val OnErrorContainer = Color(0xFFFFE4E6)
+    val Error = Color(0xFFFF453A) // iOS System Red
+    val ErrorContainer = Color(0xFF4B1618)
+    val OnErrorContainer = Color(0xFFFFD9D6)
 
-    // Graphite Grey Canvas & Translucent Frosted Surfaces
-    val Surface = Color(0xFF1E2025)
-    val SurfaceCanvasTop = Color(0xFF24272E)
-    val SurfaceCanvasBottom = Color(0xFF181A1F)
-    val SurfaceContainerLow = Color(0xFF272A32)
-    val SurfaceContainer = Color(0xFF2F333D)
-    val SurfaceContainerHigh = Color(0xFF393E4A)
-    val SurfaceContainerHighest = Color(0xFF464C5A)
+    // Smoked Slate Canvas + Minimal Inset Grouped Surfaces (Apple Screen Time style)
+    val Surface = Color(0xFF121317)
+    val SurfaceCanvasTop = Color(0xFF17191F)
+    val SurfaceCanvasBottom = Color(0xFF0E0F13)
+    val SurfaceContainerLow = Color(0xFF1A1C22)
+    val SurfaceContainer = Color(0xFF21242C)
+    val SurfaceContainerHigh = Color(0xFF2B2F39)
+    val SurfaceContainerHighest = Color(0xFF383D4A)
 
-    val OnSurface = Color(0xFFF6F7FB)
-    val OnSurfaceVariant = Color(0xFFB5BCCB)
-    val Outline = Color(0xFF6B7280)
+    val OnSurface = Color(0xFFFFFFFF)
+    val OnSurfaceVariant = Color(0xFF989CA8) // Apple secondaryLabel
+    val Outline = Color(0xFF636773)
 
-    val Contour = Color(0x52FFFFFF)
-    val ContourMuted = Color(0x26FFFFFF)
+    // Delicate Apple hairline separators (no bulky solid boxes)
+    val Separator = Color(0x18FFFFFF)
+    val Contour = Color(0x38FFFFFF)
+    val ContourMuted = Color(0x1CFFFFFF)
 
-    val InverseSurface = Color(0xFFF8FAFC)
-    val InverseOnSurface = Color(0xFF181A1F)
+    val InverseSurface = Color(0xFFFFFFFF)
+    val InverseOnSurface = Color(0xFF121317)
 
-    val Calendar0 = Color(0xFF2F333D)
-    val Calendar1 = Color(0xFF14532D)
-    val Calendar2 = Color(0xFF15803D)
-    val Calendar3 = Color(0xFF22C55E)
-    val Calendar4 = Color(0xFF4ADE80)
+    val Calendar0 = Color(0xFF242730)
+    val Calendar1 = Color(0xFF144224)
+    val Calendar2 = Color(0xFF1D7339)
+    val Calendar3 = Color(0xFF25A84A)
+    val Calendar4 = Color(0xFF30D158)
 
-    // Ambient optical dispersion light sources
-    val DiffractCyan = Color(0xFF5EEAD4)
-    val DiffractSky = Color(0xFF60A5FA)
-    val DiffractMagenta = Color(0xFFF472B6)
-    val DiffractAmber = Color(0xFFFBBF24)
+    // Vivid Apple-style optical accents for radial hero washes & glass rim refraction
+    val DiffractCyan = Color(0xFF64D2FF)
+    val DiffractSky = Color(0xFF0A84FF)
+    val DiffractMagenta = Color(0xFFBF5AF2)
+    val DiffractAmber = Color(0xFFFF9F0A)
 }
 
 @OptIn(ExperimentalTextApi::class)
@@ -110,31 +112,31 @@ private val HabitsDarkScheme = darkColorScheme(
 val HabitsTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = HabitsSans,
-        fontSize = 34.sp,
-        lineHeight = 38.sp,
-        letterSpacing = (-0.9).sp,
+        fontSize = 40.sp,
+        lineHeight = 44.sp,
+        letterSpacing = (-1.1).sp,
         fontWeight = FontWeight.Bold,
         fontFeatureSettings = "tnum"
     ),
     headlineLarge = TextStyle(
         fontFamily = HabitsSans,
-        fontSize = 25.sp,
-        lineHeight = 30.sp,
-        letterSpacing = (-0.5).sp,
+        fontSize = 26.sp,
+        lineHeight = 31.sp,
+        letterSpacing = (-0.55).sp,
         fontWeight = FontWeight.Bold
     ),
     headlineMedium = TextStyle(
         fontFamily = HabitsSans,
         fontSize = 20.sp,
         lineHeight = 25.sp,
-        letterSpacing = (-0.3).sp,
+        letterSpacing = (-0.35).sp,
         fontWeight = FontWeight.SemiBold
     ),
     titleMedium = TextStyle(
         fontFamily = HabitsSans,
         fontSize = 16.sp,
         lineHeight = 21.sp,
-        letterSpacing = (-0.2).sp,
+        letterSpacing = (-0.25).sp,
         fontWeight = FontWeight.SemiBold
     ),
     bodyLarge = TextStyle(
@@ -146,23 +148,23 @@ val HabitsTypography = Typography(
     bodyMedium = TextStyle(
         fontFamily = HabitsSans,
         fontSize = 13.5.sp,
-        lineHeight = 19.sp,
+        lineHeight = 18.5.sp,
         fontWeight = FontWeight.Normal
     ),
     labelLarge = TextStyle(
         fontFamily = HabitsSans,
         fontSize = 14.sp,
         lineHeight = 18.sp,
-        letterSpacing = (-0.1).sp,
+        letterSpacing = (-0.15).sp,
         fontWeight = FontWeight.SemiBold,
         fontFeatureSettings = "tnum"
     ),
     labelSmall = TextStyle(
         fontFamily = HabitsSans,
-        fontSize = 11.sp,
+        fontSize = 11.5.sp,
         lineHeight = 15.sp,
-        letterSpacing = 0.55.sp,
-        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.25.sp,
+        fontWeight = FontWeight.Medium,
         fontFeatureSettings = "tnum"
     )
 )

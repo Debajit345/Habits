@@ -75,19 +75,19 @@ import com.habits.app.data.local.FocusScheduleEntity
 import com.habits.app.data.local.NotificationSeverity
 import com.habits.app.domain.limiter.RuleEvaluator
 import com.habits.app.domain.usage.InstalledApp
+import com.habits.app.ui.components.AppleHairlineDivider
+import com.habits.app.ui.components.AppleInsetGroupedSection
 import com.habits.app.ui.components.BreathingFrictionModal
-import com.habits.app.ui.components.CardDiffractionGlow
 import com.habits.app.ui.components.HabitUnlockModal
 import com.habits.app.ui.components.HabitsSwitch
-import com.habits.app.ui.components.LiquidGlassCard
 import com.habits.app.ui.components.LiquidGlassChip
 import com.habits.app.ui.components.LiquidGlassCloseButton
 import com.habits.app.ui.components.LiquidGlassDialogCard
 import com.habits.app.ui.components.LiquidGlassIconButton
-import com.habits.app.ui.components.LiquidGlassInnerWell
 import com.habits.app.ui.components.LiquidGlassPillButton
 import com.habits.app.ui.components.LiquidGlassTone
 import com.habits.app.ui.components.LiquidSegmentedTabs
+import com.habits.app.ui.components.appleTactilePress
 import com.habits.app.ui.components.liquidGlassInteractive
 import com.habits.app.ui.components.liquidGlassSurface
 import com.habits.app.ui.theme.HabitsColors
@@ -119,129 +119,120 @@ fun LimitsFocusScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(top = 16.dp, bottom = 128.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(top = 8.dp, bottom = 124.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // 1. DEEP WORK SHIELD Hero Card
-        LiquidGlassCard(
-            cornerRadius = 24.dp,
-            tone = if (uiState.focusRunning) LiquidGlassTone.PRIMARY else LiquidGlassTone.SURFACE,
-            ambientLeftColor = HabitsColors.Primary,
-            ambientRightColor = HabitsColors.DiffractCyan
+        // 1. Open Apple Focus Hero Stage (borderless countdown over ambient canopy glow)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            CardDiffractionGlow(
-                boosted = uiState.diffractionBoost,
-                modifier = Modifier.matchParentSize()
-            )
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Text(
+                    text = "DEEP WORK SHIELD",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = HabitsColors.Primary
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(
+                            if (uiState.focusRunning) HabitsColors.Primary.copy(alpha = 0.16f)
+                            else Color.White.copy(alpha = 0.08f)
+                        )
+                        .padding(horizontal = 10.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = "DEEP WORK SHIELD",
+                        text = if (uiState.focusRunning) "Active" else "Paused",
                         style = MaterialTheme.typography.labelSmall,
-                        color = HabitsColors.Primary
+                        color = if (uiState.focusRunning) HabitsColors.Primary else HabitsColors.OnSurfaceVariant
                     )
-                    Box(
-                        modifier = Modifier
-                            .liquidGlassSurface(
-                                shape = CircleShape,
-                                tone = if (uiState.focusRunning) LiquidGlassTone.PRIMARY else LiquidGlassTone.REGULAR,
-                                interactiveBoost = uiState.focusRunning
-                            )
-                            .padding(horizontal = 10.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = if (uiState.focusRunning) "Active" else "Paused",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (uiState.focusRunning) Color.White else HabitsColors.OnSurfaceVariant
-                        )
-                    }
                 }
+            }
 
-                val secs = uiState.focusSecondsRemaining
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "%02d:%02d".format(secs / 60L, secs % 60L),
-                            style = MaterialTheme.typography.displayLarge,
-                            color = HabitsColors.OnSurface
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(25, 45, 90).forEach { mins ->
-                                val activePreset = ((secs + 30L) / 60L).toInt() == mins
-                                LiquidGlassChip(
-                                    selected = activePreset,
-                                    onClick = { onSetFocusDuration(mins) },
-                                    contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp)
-                                ) {
-                                    Text(
-                                        text = "${mins}m",
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                }
+            val secs = uiState.focusSecondsRemaining
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "%02d:%02d".format(secs / 60L, secs % 60L),
+                        style = MaterialTheme.typography.displayLarge,
+                        color = HabitsColors.OnSurface
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(25, 45, 90).forEach { mins ->
+                            val activePreset = ((secs + 30L) / 60L).toInt() == mins
+                            LiquidGlassChip(
+                                selected = activePreset,
+                                onClick = { onSetFocusDuration(mins) },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    text = "${mins}m",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
                             }
                         }
                     }
+                }
 
-                    val ringFraction = (secs.toFloat() / (90f * 60f)).coerceIn(0.05f, 1f)
-                    Box(modifier = Modifier.size(62.dp), contentAlignment = Alignment.Center) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val sw = 6.dp.toPx()
-                            drawArc(
-                                color = HabitsColors.SurfaceContainerHigh,
-                                startAngle = 0f,
-                                sweepAngle = 360f,
-                                useCenter = false,
-                                style = Stroke(width = sw, cap = StrokeCap.Round)
-                            )
-                            drawArc(
-                                brush = Brush.sweepGradient(
-                                    listOf(HabitsColors.Primary, HabitsColors.DiffractCyan, HabitsColors.Primary)
-                                ),
-                                startAngle = -90f,
-                                sweepAngle = ringFraction * 360f,
-                                useCenter = false,
-                                style = Stroke(width = sw, cap = StrokeCap.Round)
-                            )
-                        }
-                        Text(
-                            text = "${(secs / 60L).coerceAtLeast(1)}m",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = HabitsColors.OnSurface
+                val ringFraction = (secs.toFloat() / (90f * 60f)).coerceIn(0.05f, 1f)
+                Box(modifier = Modifier.size(66.dp), contentAlignment = Alignment.Center) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val sw = 6.dp.toPx()
+                        drawArc(
+                            color = Color.White.copy(alpha = 0.10f),
+                            startAngle = 0f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            style = Stroke(width = sw, cap = StrokeCap.Round)
+                        )
+                        drawArc(
+                            brush = Brush.sweepGradient(
+                                listOf(HabitsColors.Primary, HabitsColors.DiffractCyan, HabitsColors.Primary)
+                            ),
+                            startAngle = -90f,
+                            sweepAngle = ringFraction * 360f,
+                            useCenter = false,
+                            style = Stroke(width = sw, cap = StrokeCap.Round)
                         )
                     }
-                }
-
-                Text(
-                    text = if (uiState.focusRunning) {
-                        "Focus Mode active · All device notifications paused and social apps show a warning."
-                    } else {
-                        "Resume Focus to pause all device notifications and warn before opening social apps."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = HabitsColors.OnSurfaceVariant
-                )
-
-                LiquidGlassPillButton(
-                    onClick = onToggleFocus,
-                    tone = if (uiState.focusRunning) LiquidGlassTone.PRIMARY else LiquidGlassTone.PROMINENT,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
                     Text(
-                        text = if (uiState.focusRunning) "Pause Focus" else "Resume Focus",
-                        style = MaterialTheme.typography.labelLarge
+                        text = "${(secs / 60L).coerceAtLeast(1)}m",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = HabitsColors.OnSurface
                     )
                 }
+            }
+
+            Text(
+                text = if (uiState.focusRunning) {
+                    "Focus active · Notifications paused and distracting apps intercepted."
+                } else {
+                    "Start Focus to silence distractions and pause before opening social apps."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = HabitsColors.OnSurfaceVariant
+            )
+
+            LiquidGlassPillButton(
+                onClick = onToggleFocus,
+                tone = if (uiState.focusRunning) LiquidGlassTone.PRIMARY else LiquidGlassTone.PROMINENT,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = if (uiState.focusRunning) "Pause Focus" else "Resume Focus",
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
         }
 
@@ -377,135 +368,157 @@ private fun AllTimeRuleCard(
 ) {
     val isTurnedOff = rule.method == EnforcementMethod.TURN_OFF
 
-    LiquidGlassCard(
+    AppleInsetGroupedSection(
         cornerRadius = 22.dp,
-        tone = if (isTurnedOff) LiquidGlassTone.DANGER else LiquidGlassTone.SURFACE,
-        ambientLeftColor = if (isTurnedOff) HabitsColors.Error else HabitsColors.DiffractSky,
-        ambientRightColor = if (isTurnedOff) HabitsColors.DiffractAmber else HabitsColors.Primary
+        tintColor = if (isTurnedOff) HabitsColors.Error.copy(alpha = 0.08f) else HabitsColors.SurfaceContainerLow.copy(alpha = 0.88f)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                AppIconBadge(packageName = rule.packageName, appName = rule.appName, size = 40.dp)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = rule.appName,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = HabitsColors.OnSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (isTurnedOff) "Blocked 24/7 · Biometric lock active"
-                        else "${usedMinutesToday}m today · ${rule.method.label}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isTurnedOff) HabitsColors.Error else HabitsColors.OnSurfaceVariant
-                    )
-                }
-                HabitsSwitch(checked = rule.isEnabled, onCheckedChange = onToggleEnabled)
+            AppIconBadge(packageName = rule.packageName, appName = rule.appName, size = 40.dp)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = rule.appName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = HabitsColors.OnSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (isTurnedOff) "Blocked 24/7 · Biometric lock active"
+                    else "${usedMinutesToday}m today · ${rule.method.label}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isTurnedOff) HabitsColors.Error else HabitsColors.OnSurfaceVariant
+                )
             }
+            HabitsSwitch(checked = rule.isEnabled, onCheckedChange = onToggleEnabled)
+        }
 
-            // Daily limit stepper inside nested frosted glass well
-            LiquidGlassInnerWell(cornerRadius = 14.dp, padding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    LiquidGlassIconButton(
-                        icon = Icons.Rounded.Remove,
-                        contentDescription = "-5m",
-                        onClick = { onAdjustLimit(-5) },
-                        size = 34.dp,
-                        iconSize = 16.dp,
-                        tone = LiquidGlassTone.REGULAR
-                    )
-                    Text(
-                        text = "${rule.dailyLimitMinutes}m / day",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = HabitsColors.OnSurface
-                    )
-                    LiquidGlassIconButton(
-                        icon = Icons.Rounded.Add,
-                        contentDescription = "+5m",
-                        onClick = { onAdjustLimit(5) },
-                        size = 34.dp,
-                        iconSize = 16.dp,
-                        tone = LiquidGlassTone.REGULAR
-                    )
-                }
-            }
+        AppleHairlineDivider(startIndent = 14.dp)
 
-        // 4-mode pill selector
+        // Open inline daily limit stepper row (zero nested card well)
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Daily allowance",
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                color = HabitsColors.OnSurfaceVariant
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                LiquidGlassIconButton(
+                    icon = Icons.Rounded.Remove,
+                    contentDescription = "-5m",
+                    onClick = { onAdjustLimit(-5) },
+                    size = 30.dp,
+                    iconSize = 15.dp,
+                    tone = LiquidGlassTone.REGULAR
+                )
+                Text(
+                    text = "${rule.dailyLimitMinutes}m",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = HabitsColors.OnSurface
+                )
+                LiquidGlassIconButton(
+                    icon = Icons.Rounded.Add,
+                    contentDescription = "+5m",
+                    onClick = { onAdjustLimit(5) },
+                    size = 30.dp,
+                    iconSize = 15.dp,
+                    tone = LiquidGlassTone.REGULAR
+                )
+            }
+        }
+
+        // Unified Apple-style joined segmented mode strip
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp)
+                .padding(bottom = 10.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.White.copy(alpha = 0.055f))
+                .border(0.6.dp, HabitsColors.Separator, RoundedCornerShape(12.dp))
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             EnforcementMethod.entries.forEach { m ->
                 val active = rule.method == m
-                LiquidGlassChip(
-                    selected = active,
-                    onClick = { onSelectMethod(m) },
-                    dangerWhenSelected = m == EnforcementMethod.TURN_OFF,
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                    modifier = Modifier.weight(1f)
+                val isDanger = m == EnforcementMethod.TURN_OFF
+                val bgColor = when {
+                    active && isDanger -> HabitsColors.Error.copy(alpha = 0.24f)
+                    active -> Color.White.copy(alpha = 0.14f)
+                    else -> Color.Transparent
+                }
+                val textColor = when {
+                    active && isDanger -> HabitsColors.Error
+                    active -> Color.White
+                    else -> HabitsColors.OnSurfaceVariant
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(bgColor)
+                        .appleTactilePress(onClick = { onSelectMethod(m) }, pressScale = 0.94f)
+                        .padding(vertical = 7.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = m.shortLabel,
                         fontSize = 11.sp,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                        color = textColor,
                         maxLines = 1
                     )
                 }
             }
         }
 
-        // Severity-aware notification blocker status chip
+        AppleHairlineDivider(startIndent = 14.dp)
+
+        // Severity-aware notification blocker compact row
         val notifStatusText = when (rule.notifSeverity) {
             NotificationSeverity.AUTO -> when (rule.method) {
-                EnforcementMethod.TURN_OFF, EnforcementMethod.HARD_BLOCK -> "Notifs: Blocked Always (Strict)"
-                EnforcementMethod.SCHEDULE -> "Notifs: Blocked in Schedule"
-                EnforcementMethod.FRICTION -> "Notifs: Blocked After Limit"
+                EnforcementMethod.TURN_OFF, EnforcementMethod.HARD_BLOCK -> "Blocked Always (Strict)"
+                EnforcementMethod.SCHEDULE -> "Blocked in Schedule"
+                EnforcementMethod.FRICTION -> "Blocked After Limit"
             }
-            NotificationSeverity.BLOCK_ALL -> "Notifs: Blocked Always (Custom)"
-            NotificationSeverity.LOCKED_ONLY -> "Notifs: Blocked When Locked"
-            NotificationSeverity.ALLOW -> "Notifs: Allowed"
+            NotificationSeverity.BLOCK_ALL -> "Blocked Always (Custom)"
+            NotificationSeverity.LOCKED_ONLY -> "Blocked When Locked"
+            NotificationSeverity.ALLOW -> "Allowed"
         }
         val notifBlocking = rule.isEnabled && rule.notifSeverity != NotificationSeverity.ALLOW
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .liquidGlassInteractive(
-                    onClick = onCycleNotifSeverity,
-                    shape = RoundedCornerShape(14.dp),
-                    cornerRadiusDp = 14.dp,
-                    tone = if (notifBlocking) LiquidGlassTone.PRIMARY else LiquidGlassTone.REGULAR,
-                    pressScale = 1.02f
-                )
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .appleTactilePress(onClick = onCycleNotifSeverity, pressScale = 0.985f)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Text(
+                text = "Notifications",
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                color = HabitsColors.OnSurfaceVariant
+            )
             Text(
                 text = notifStatusText,
                 style = MaterialTheme.typography.labelSmall,
                 color = if (notifBlocking) HabitsColors.Primary else HabitsColors.OnSurfaceVariant
             )
-            Text(
-                text = "Tap to change",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                color = HabitsColors.OnSurfaceVariant
-            )
         }
-    }
     }
 }
 
@@ -535,9 +548,9 @@ private fun ScheduledLimitsPanel(
     }
     val dayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // Custom Time Window Builder
-        LiquidGlassCard(cornerRadius = 24.dp, tone = LiquidGlassTone.SURFACE) {
+        AppleInsetGroupedSection(cornerRadius = 22.dp) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -690,54 +703,62 @@ private fun ScheduledLimitsPanel(
             }
         }
 
-        // Saved Scheduled Windows
+        // Saved Scheduled Windows inside one unified Apple InsetGrouped container
         Text(
-            text = "Saved Scheduled Windows",
-            style = MaterialTheme.typography.titleMedium,
-            color = HabitsColors.OnSurface
+            text = "SAVED WINDOWS",
+            style = MaterialTheme.typography.labelSmall,
+            color = HabitsColors.OnSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp)
         )
 
-        uiState.schedules.forEach { sched ->
-            val methodsMap = RuleEvaluator.parseAppMethods(sched.appMethodsSerialized)
-            LiquidGlassCard(cornerRadius = 20.dp, tone = LiquidGlassTone.SURFACE) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onEditSchedule(sched) }
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
+        if (uiState.schedules.isNotEmpty()) {
+            AppleInsetGroupedSection(cornerRadius = 22.dp) {
+                uiState.schedules.forEachIndexed { idx, sched ->
+                    val methodsMap = RuleEvaluator.parseAppMethods(sched.appMethodsSerialized)
+                    Row(
                         modifier = Modifier
-                            .size(40.dp)
-                            .liquidGlassSurface(
-                                shape = RoundedCornerShape(12.dp),
-                                tone = LiquidGlassTone.PRIMARY,
-                                cornerRadiusDp = 12.dp
-                            ),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .appleTactilePress(onClick = { onEditSchedule(sched) }, pressScale = 0.985f)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(Icons.Rounded.Schedule, contentDescription = null, tint = HabitsColors.Primary)
-                    }
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(HabitsColors.Primary.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Rounded.Schedule,
+                                contentDescription = null,
+                                tint = HabitsColors.Primary,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
 
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            text = sched.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = HabitsColors.OnSurface
-                        )
-                        Text(
-                            text = "${formatMinuteOfDay(sched.startMinuteOfDay)} – ${formatMinuteOfDay(sched.endMinuteOfDay)} · ${methodsMap.size} apps · Tap to edit",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = HabitsColors.OnSurfaceVariant
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                text = sched.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = HabitsColors.OnSurface
+                            )
+                            Text(
+                                text = "${formatMinuteOfDay(sched.startMinuteOfDay)} – ${formatMinuteOfDay(sched.endMinuteOfDay)} · ${methodsMap.size} apps",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = HabitsColors.OnSurfaceVariant
+                            )
+                        }
+
+                        HabitsSwitch(
+                            checked = sched.isEnabled,
+                            onCheckedChange = { onToggleSchedule(sched.id, it) }
                         )
                     }
-
-                    HabitsSwitch(
-                        checked = sched.isEnabled,
-                        onCheckedChange = { onToggleSchedule(sched.id, it) }
-                    )
+                    if (idx < uiState.schedules.lastIndex) {
+                        AppleHairlineDivider(startIndent = 64.dp)
+                    }
                 }
             }
         }
@@ -803,13 +824,10 @@ private fun TimeFieldButton(
 ) {
     Column(
         modifier = modifier
-            .liquidGlassInteractive(
-                onClick = onClick,
-                shape = RoundedCornerShape(14.dp),
-                cornerRadiusDp = 14.dp,
-                tone = LiquidGlassTone.REGULAR,
-                pressScale = 1.03f
-            )
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(0.6.dp, HabitsColors.Separator, RoundedCornerShape(12.dp))
+            .appleTactilePress(onClick = onClick, pressScale = 0.96f)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {

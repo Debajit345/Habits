@@ -90,12 +90,13 @@ import com.habits.app.domain.usage.HourlySlotData
 import com.habits.app.domain.usage.SlotAppBreakdown
 import com.habits.app.domain.usage.TrackedAppItem
 import com.habits.app.ui.components.AppDetailModal
-import com.habits.app.ui.components.CardDiffractionGlow
+import com.habits.app.ui.components.AppleHairlineDivider
+import com.habits.app.ui.components.AppleInsetGroupedSection
 import com.habits.app.ui.components.DailyGoalModal
-import com.habits.app.ui.components.LiquidGlassCard
 import com.habits.app.ui.components.LiquidGlassPillButton
 import com.habits.app.ui.components.LiquidGlassTone
 import com.habits.app.ui.components.LiquidSegmentedTabs
+import com.habits.app.ui.components.appleTactilePress
 import com.habits.app.ui.components.liquidGlassInteractive
 import com.habits.app.ui.components.liquidGlassSurface
 import com.habits.app.ui.components.formatHrsMins
@@ -136,10 +137,10 @@ fun UsageDashboardScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(top = 16.dp, bottom = 128.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(top = 8.dp, bottom = 124.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // 1. Hero Screen Time Card
+        // 1. Open Apple-style Hero Screen Time Stage (borderless typography over ambient sky/mint glow)
         HeroScreenTimeCard(
             dateLabel = "TODAY · $todayDateText",
             todayMinutes = todayTotal,
@@ -151,13 +152,8 @@ fun UsageDashboardScreen(
             onClick = { showGoalModal = true }
         )
 
-        // 2. Analytics Card (Hourly | 7 Days | Attempts)
-        LiquidGlassCard(
-            cornerRadius = 24.dp,
-            tone = LiquidGlassTone.SURFACE,
-            ambientLeftColor = HabitsColors.DiffractSky,
-            ambientRightColor = HabitsColors.Primary
-        ) {
+        // 2. Analytics Inset Grouped Panel (Hourly | 7 Days | Attempts)
+        AppleInsetGroupedSection(cornerRadius = 22.dp) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -193,7 +189,7 @@ fun UsageDashboardScreen(
             }
         }
 
-        // 3. Dismissible Evening Wind-Down Insight Card
+        // 3. Dismissible Evening Wind-Down Insight Strip
         AnimatedVisibility(
             visible = !uiState.insightDismissedToday,
             exit = fadeOut(tween(220)) + shrinkVertically(tween(220))
@@ -202,23 +198,22 @@ fun UsageDashboardScreen(
             val windTime = "%02d:%02d".format(startMin / 60, startMin % 60)
             val lockedAppsCount = uiState.rules.count { it.isEnabled && it.method != EnforcementMethod.TURN_OFF }.coerceAtLeast(1)
 
-            LiquidGlassCard(
-                cornerRadius = 20.dp,
-                tone = LiquidGlassTone.SURFACE,
-                ambientLeftColor = HabitsColors.Primary,
-                ambientRightColor = HabitsColors.DiffractSky
+            AppleInsetGroupedSection(
+                cornerRadius = 18.dp,
+                tintColor = HabitsColors.Primary.copy(alpha = 0.08f)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
-                            .liquidGlassSurface(shape = CircleShape, tone = LiquidGlassTone.PRIMARY),
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(HabitsColors.Primary.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -235,7 +230,7 @@ fun UsageDashboardScreen(
                             color = HabitsColors.OnSurface
                         )
                         Text(
-                            text = "Starts at $windTime · $lockedAppsCount apps auto-lock.",
+                            text = "Starts at $windTime · $lockedAppsCount apps auto-lock",
                             style = MaterialTheme.typography.labelSmall,
                             color = HabitsColors.OnSurfaceVariant
                         )
@@ -243,43 +238,41 @@ fun UsageDashboardScreen(
                     LiquidGlassPillButton(
                         onClick = onDismissInsight,
                         tone = LiquidGlassTone.REGULAR,
-                        minHeight = 34.dp,
+                        minHeight = 32.dp,
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                     ) {
-                        Text("Got it", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        Text("Got it", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
         }
 
-        // 4. Tracked Apps List
+        // 4. Unified Apple Screen Time Inset Grouped Tracked Apps List
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Tracked Apps",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = HabitsColors.OnSurface
+                    text = "TRACKED APPS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = HabitsColors.OnSurfaceVariant
                 )
                 Row(
                     modifier = Modifier
-                        .liquidGlassInteractive(
-                            onClick = onNavigateToLimits,
-                            shape = CircleShape,
-                            tone = LiquidGlassTone.REGULAR,
-                            pressScale = 1.06f
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .clip(CircleShape)
+                        .appleTactilePress(onClick = onNavigateToLimits, pressScale = 0.94f)
+                        .padding(horizontal = 6.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
                         text = "Manage limits",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = HabitsColors.Primary
                     )
                     Icon(
@@ -292,32 +285,33 @@ fun UsageDashboardScreen(
             }
 
             if (uiState.trackedApps.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .liquidGlassInteractive(
-                            onClick = onNavigateToLimits,
-                            shape = RoundedCornerShape(20.dp),
-                            cornerRadiusDp = 20.dp,
-                            tone = LiquidGlassTone.SURFACE,
-                            pressScale = 1.02f
+                AppleInsetGroupedSection(cornerRadius = 20.dp) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .appleTactilePress(onClick = onNavigateToLimits, pressScale = 0.985f)
+                            .padding(22.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Grant Usage Access or select apps in Limits to track daily usage.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = HabitsColors.OnSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
-                        .padding(20.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Grant Usage Access or select apps in Limits to track daily usage.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = HabitsColors.OnSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
+                    }
                 }
             } else {
-                uiState.trackedApps.forEach { app ->
-                    TrackedAppCard(
-                        app = app,
-                        onClick = { selectedAppDetail = app }
-                    )
+                AppleInsetGroupedSection(cornerRadius = 22.dp) {
+                    uiState.trackedApps.forEachIndexed { idx, app ->
+                        TrackedAppCard(
+                            app = app,
+                            onClick = { selectedAppDetail = app }
+                        )
+                        if (idx < uiState.trackedApps.lastIndex) {
+                            AppleHairlineDivider(startIndent = 68.dp)
+                        }
+                    }
                 }
             }
         }
@@ -374,22 +368,12 @@ private fun HeroScreenTimeCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidGlassInteractive(
-                onClick = onClick,
-                shape = RoundedCornerShape(26.dp),
-                cornerRadiusDp = 26.dp,
-                tone = LiquidGlassTone.SURFACE,
-                pressScale = 1.015f,
-                ambientLeftColor = HabitsColors.DiffractCyan,
-                ambientRightColor = HabitsColors.Primary
-            )
+            .appleTactilePress(onClick = onClick, pressScale = 0.985f)
     ) {
-        CardDiffractionGlow(
-            boosted = diffractionBoost,
-            modifier = Modifier.matchParentSize()
-        )
         Column(
-            modifier = Modifier.padding(20.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
@@ -401,7 +385,7 @@ private fun HeroScreenTimeCard(
                     Text(
                         text = dateLabel,
                         style = MaterialTheme.typography.labelSmall,
-                        color = HabitsColors.OnSurfaceVariant
+                        color = if (diffractionBoost) HabitsColors.DiffractCyan else HabitsColors.OnSurfaceVariant
                     )
                     Text(
                         text = formatHrsMins(todayMinutes),
@@ -414,9 +398,10 @@ private fun HeroScreenTimeCard(
                     ) {
                         Box(
                             modifier = Modifier
-                                .liquidGlassSurface(
-                                    shape = CircleShape,
-                                    tone = if (deltaPositive) LiquidGlassTone.PRIMARY else LiquidGlassTone.DANGER
+                                .clip(CircleShape)
+                                .background(
+                                    if (deltaPositive) HabitsColors.Primary.copy(alpha = 0.14f)
+                                    else HabitsColors.Error.copy(alpha = 0.14f)
                                 )
                                 .padding(horizontal = 10.dp, vertical = 3.dp)
                         ) {
@@ -437,13 +422,13 @@ private fun HeroScreenTimeCard(
                 // Apple-style Focus Budget Ring
                 val pct = (ratio * 100f).toInt().coerceIn(0, 999)
                 Box(
-                    modifier = Modifier.size(68.dp),
+                    modifier = Modifier.size(72.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val stroke = 7.dp.toPx()
                         drawArc(
-                            color = HabitsColors.SurfaceContainerHigh,
+                            color = Color.White.copy(alpha = 0.10f),
                             startAngle = 0f,
                             sweepAngle = 360f,
                             useCenter = false,
@@ -463,7 +448,7 @@ private fun HeroScreenTimeCard(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "$pct%",
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
                             color = HabitsColors.OnSurface
                         )
                         Text(
@@ -495,10 +480,9 @@ private fun HeroScreenTimeCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(10.dp)
+                        .height(6.dp)
                         .clip(CircleShape)
-                        .background(HabitsColors.SurfaceContainerHigh)
-                        .border(1.dp, HabitsColors.ContourMuted, CircleShape)
+                        .background(Color.White.copy(alpha = 0.10f))
                 ) {
                     Box(
                         modifier = Modifier
@@ -951,7 +935,8 @@ private fun AttemptsTrendPanel(
         ) {
             Box(
                 modifier = Modifier
-                    .liquidGlassSurface(shape = CircleShape, tone = LiquidGlassTone.PRIMARY)
+                    .clip(CircleShape)
+                    .background(HabitsColors.Primary.copy(alpha = 0.14f))
                     .padding(horizontal = 9.dp, vertical = 3.dp)
             ) {
                 Text(
@@ -971,11 +956,9 @@ private fun AttemptsTrendPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(132.dp)
-                .liquidGlassSurface(
-                    shape = RoundedCornerShape(16.dp),
-                    tone = LiquidGlassTone.REGULAR,
-                    cornerRadiusDp = 16.dp
-                )
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.035f))
+                .border(0.6.dp, HabitsColors.Separator, RoundedCornerShape(16.dp))
                 .padding(horizontal = 16.dp, vertical = 18.dp)
                 .pointerInput(points) {
                     awaitEachGesture {
@@ -1044,78 +1027,95 @@ private fun TrackedAppCard(
 ) {
     val progress = (app.usedMinutesToday.toFloat() / app.limitMinutes.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
 
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidGlassInteractive(
-                onClick = onClick,
-                shape = RoundedCornerShape(20.dp),
-                cornerRadiusDp = 20.dp,
-                tone = if (app.isTurnedOff) LiquidGlassTone.DANGER else LiquidGlassTone.SURFACE,
-                pressScale = 1.015f,
-                ambientLeftColor = if (app.isTurnedOff) HabitsColors.Error else HabitsColors.DiffractSky,
-                ambientRightColor = if (app.isTurnedOff) HabitsColors.DiffractAmber else HabitsColors.Primary
-            )
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .appleTactilePress(onClick = onClick, pressScale = 0.985f)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            AppIconBadge(packageName = app.packageName, appName = app.appName, size = 40.dp)
+        AppIconBadge(packageName = app.packageName, appName = app.appName, size = 42.dp)
 
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Text(
                     text = app.appName,
                     style = MaterialTheme.typography.titleMedium,
                     color = HabitsColors.OnSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-                Text(
-                    text = "${app.usedMinutesToday}m / ${app.limitMinutes}m · ${app.methodLabel}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (app.isTurnedOff) HabitsColors.Error else HabitsColors.OnSurfaceVariant
-                )
-            }
-
-            if (app.preventedCount > 0) {
-                Box(
-                    modifier = Modifier
-                        .liquidGlassSurface(shape = CircleShape, tone = LiquidGlassTone.PRIMARY)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    if (app.preventedCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(HabitsColors.Primary.copy(alpha = 0.14f))
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "${app.preventedCount}× saved",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = HabitsColors.Primary
+                            )
+                        }
+                    }
                     Text(
-                        text = "${app.preventedCount}× saved",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        color = HabitsColors.Primary
+                        text = "${app.usedMinutesToday}m",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (app.isTurnedOff) HabitsColors.Error else HabitsColors.OnSurface
                     )
                 }
             }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.10f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progress.coerceAtLeast(0.03f))
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    app.isTurnedOff || app.usedMinutesToday >= app.limitMinutes -> HabitsColors.Error
+                                    else -> HabitsColors.Primary
+                                }
+                            )
+                    )
+                }
+                Text(
+                    text = "/ ${app.limitMinutes}m · ${app.methodLabel}",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                    color = if (app.isTurnedOff) HabitsColors.Error else HabitsColors.OnSurfaceVariant
+                )
+            }
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(CircleShape)
-                .background(HabitsColors.SurfaceContainerHigh)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(progress.coerceAtLeast(0.02f))
-                    .fillMaxHeight()
-                    .clip(CircleShape)
-                    .background(
-                        when {
-                            app.isTurnedOff || app.usedMinutesToday >= app.limitMinutes -> HabitsColors.Error
-                            else -> HabitsColors.Primary
-                        }
-                    )
-            )
-        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = HabitsColors.Outline,
+            modifier = Modifier.size(16.dp)
+        )
     }
 }
 
@@ -1146,11 +1146,9 @@ internal fun AppIconBadge(
     Box(
         modifier = Modifier
             .size(size)
-            .liquidGlassSurface(
-                shape = RoundedCornerShape(12.dp),
-                tone = LiquidGlassTone.REGULAR,
-                cornerRadiusDp = 12.dp
-            ),
+            .clip(RoundedCornerShape(11.dp))
+            .background(Color.White.copy(alpha = 0.08f))
+            .border(0.6.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(11.dp)),
         contentAlignment = Alignment.Center
     ) {
         val iconBmp = bitmap
