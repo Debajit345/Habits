@@ -242,15 +242,19 @@ fun HabitsHeader(
             HabitsWordmark()
             Box(
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .background(HabitsColors.SurfaceContainer)
-                    .border(1.dp, HabitsColors.ContourMuted, CircleShape)
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                    .liquidGlassInteractive(
+                        onClick = onOpenPermissions,
+                        shape = CircleShape,
+                        tone = if (grantedPermCount == 3) LiquidGlassTone.REGULAR else LiquidGlassTone.PRIMARY,
+                        pressScale = 1.08f
+                    )
+                    .padding(horizontal = 9.dp, vertical = 3.dp)
             ) {
                 Text(
                     text = "$grantedPermCount/3",
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = HabitsColors.Primary
                 )
             }
@@ -260,23 +264,13 @@ fun HabitsHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val shieldBg by animateColorAsState(
-                targetValue = if (shieldOn) HabitsColors.SurfaceContainer else HabitsColors.ErrorContainer,
-                label = "shieldBg"
-            )
-            val shieldBorder by animateColorAsState(
-                targetValue = if (shieldOn) HabitsColors.ContourMuted else HabitsColors.Error,
-                label = "shieldBorder"
-            )
             Row(
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .background(shieldBg)
-                    .border(1.dp, shieldBorder, CircleShape)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onToggleShield
+                    .liquidGlassInteractive(
+                        onClick = onToggleShield,
+                        shape = CircleShape,
+                        tone = if (shieldOn) LiquidGlassTone.REGULAR else LiquidGlassTone.DANGER,
+                        pressScale = 1.05f
                     )
                     .padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -296,26 +290,14 @@ fun HabitsHeader(
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(HabitsColors.SurfaceContainer)
-                    .border(1.dp, HabitsColors.ContourMuted, CircleShape)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onRightAction
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = rightActionIcon,
-                    contentDescription = rightActionDescription,
-                    tint = HabitsColors.OnSurface,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            LiquidGlassIconButton(
+                icon = rightActionIcon,
+                contentDescription = rightActionDescription,
+                onClick = onRightAction,
+                size = 36.dp,
+                iconSize = 18.dp,
+                tone = LiquidGlassTone.REGULAR
+            )
         }
         }
         }
@@ -371,29 +353,16 @@ fun ShieldOffBanner(visible: Boolean) {
     }
 }
 
-private fun Modifier.liquidGlassLensSurface(interactiveBoost: Boolean): Modifier =
-    this
-        .clip(CircleShape)
-        .background(
-            Brush.verticalGradient(
-                listOf(
-                    Color.White.copy(alpha = if (interactiveBoost) 0.30f else 0.22f),
-                    Color(0xFF94A3B8).copy(alpha = 0.09f),
-                    Color.White.copy(alpha = if (interactiveBoost) 0.20f else 0.14f)
-                )
-            )
-        )
-        .border(
-            1.dp,
-            Brush.verticalGradient(
-                listOf(
-                    Color.White.copy(alpha = if (interactiveBoost) 0.78f else 0.56f),
-                    Color.White.copy(alpha = 0.12f),
-                    HabitsColors.DiffractCyan.copy(alpha = if (interactiveBoost) 0.45f else 0.26f)
-                )
-            ),
-            CircleShape
-        )
+private fun Modifier.liquidGlassLensSurface(
+    interactiveBoost: Boolean,
+    touchOffset: Offset? = null
+): Modifier =
+    this.liquidGlassSurface(
+        shape = CircleShape,
+        tone = LiquidGlassTone.REGULAR,
+        touchOffset = touchOffset,
+        interactiveBoost = interactiveBoost
+    )
 
 @Composable
 fun LiquidSegmentedTabs(
@@ -444,6 +413,7 @@ private fun LiquidGlassSwitcherTrack(
     var isHolding by remember { mutableStateOf(false) }
     var isDragging by remember { mutableStateOf(false) }
     var dragRatio by remember { mutableFloatStateOf(selectedIndex.toFloat()) }
+    var pointerTouch by remember { mutableStateOf<Offset?>(null) }
 
     LaunchedEffect(selectedIndex) {
         if (!isDragging) {
@@ -499,10 +469,12 @@ private fun LiquidGlassSwitcherTrack(
                         val startedOnSelected = touchedIdx == currentSelectedIdx
                         isHolding = true
                         isDragging = false
+                        pointerTouch = down.position
                         try {
                             while (true) {
                                 val ev = awaitPointerEvent()
                                 val ch = ev.changes.firstOrNull() ?: break
+                                pointerTouch = ch.position
                                 if (!ch.pressed) {
                                     if (isDragging) {
                                         val finalIdx = dragRatio.roundToInt().coerceIn(0, itemCount - 1)
@@ -551,6 +523,7 @@ private fun LiquidGlassSwitcherTrack(
                         } finally {
                             isHolding = false
                             isDragging = false
+                            pointerTouch = null
                         }
                     }
                 }
@@ -568,7 +541,13 @@ private fun LiquidGlassSwitcherTrack(
                             placeable.placeRelative(leftPx - bloomPx, -bloomPx)
                         }
                     }
-                    .liquidGlassLensSurface(interactiveBoost = isHolding || isDragging || travelDist > 0.04f)
+                    .liquidGlassLensSurface(
+                        interactiveBoost = isHolding || isDragging || travelDist > 0.04f,
+                        touchOffset = pointerTouch?.let { pt ->
+                            val leftPx = ((totalPx / itemCount.coerceAtLeast(1)) * activeFraction)
+                            Offset(pt.x - leftPx + bloomPx, pt.y + bloomPx)
+                        }
+                    )
             )
 
             Row(modifier = Modifier.fillMaxSize()) {
@@ -599,21 +578,15 @@ fun HabitsSwitch(
         animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium),
         label = "switchThumb"
     )
-    val trackColor by animateColorAsState(
-        targetValue = if (checked) HabitsColors.InverseSurface else HabitsColors.SurfaceContainerHigh,
-        label = "switchTrack"
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (checked) HabitsColors.Contour else HabitsColors.ContourMuted,
-        label = "switchBorder"
-    )
     Box(
         modifier = modifier
             .width(48.dp)
             .height(28.dp)
-            .clip(CircleShape)
-            .background(trackColor)
-            .border(1.dp, borderColor, CircleShape)
+            .liquidGlassSurface(
+                shape = CircleShape,
+                tone = if (checked) LiquidGlassTone.PRIMARY else LiquidGlassTone.REGULAR,
+                interactiveBoost = checked
+            )
             .clickable { onCheckedChange(!checked) }
             .padding(3.dp),
         contentAlignment = Alignment.CenterStart
@@ -622,8 +595,11 @@ fun HabitsSwitch(
             modifier = Modifier
                 .offset(x = thumbOffset)
                 .size(20.dp)
-                .clip(CircleShape)
-                .background(if (checked) HabitsColors.InverseOnSurface else HabitsColors.OnSurfaceVariant)
+                .liquidGlassSurface(
+                    shape = CircleShape,
+                    tone = if (checked) LiquidGlassTone.PROMINENT else LiquidGlassTone.REGULAR,
+                    interactiveBoost = checked
+                )
         )
     }
 }

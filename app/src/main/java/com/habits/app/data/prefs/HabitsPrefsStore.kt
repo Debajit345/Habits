@@ -51,6 +51,17 @@ class HabitsPrefsStore @Inject constructor(
     fun getTemporaryPassUntil(packageName: String): Long =
         prefs.getLong(KEY_TEMP_PASS_PREFIX + packageName, 0L)
 
+    var updatePostponedTag: String
+        get() = prefs.getString(KEY_UPDATE_POSTPONED_TAG, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_UPDATE_POSTPONED_TAG, value).apply()
+
+    var updatePostponedUntilMs: Long
+        get() = prefs.getLong(KEY_UPDATE_POSTPONED_UNTIL_MS, 0L)
+        set(value) = prefs.edit().putLong(KEY_UPDATE_POSTPONED_UNTIL_MS, value).apply()
+
+    fun isUpdatePostponed(tagName: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+        updatePostponedTag == tagName && updatePostponedUntilMs > nowMs
+
     companion object {
         private const val KEY_SHIELD_ENABLED = "shield_enabled"
         private const val KEY_DAILY_GOAL_MINS = "daily_goal_mins"
@@ -61,5 +72,7 @@ class HabitsPrefsStore @Inject constructor(
         private const val KEY_FOCUS_RUNNING = "focus_running"
         private const val KEY_SEEDED_DEFAULTS = "seeded_defaults"
         private const val KEY_TEMP_PASS_PREFIX = "temp_pass_"
+        private const val KEY_UPDATE_POSTPONED_TAG = "update_postponed_tag"
+        private const val KEY_UPDATE_POSTPONED_UNTIL_MS = "update_postponed_until_ms"
     }
 }

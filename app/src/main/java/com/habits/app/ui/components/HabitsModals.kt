@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -27,17 +28,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,8 +63,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.habits.app.BuildConfig
 import com.habits.app.domain.usage.TrackedAppItem
 import com.habits.app.ui.theme.HabitsColors
+import com.habits.app.ui.viewmodel.UpdateUiState
 import com.habits.app.util.HabitsPermissionsState
 import com.habits.app.util.PermissionHelper
 
@@ -71,6 +74,9 @@ import com.habits.app.util.PermissionHelper
 fun PermissionsAndAboutModal(
     permState: HabitsPermissionsState,
     requireVerification: Boolean = !permState.allGranted,
+    updateState: UpdateUiState = UpdateUiState.Idle,
+    onCheckUpdates: () -> Unit = {},
+    onOpenAvailableUpdate: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -118,17 +124,7 @@ fun PermissionsAndAboutModal(
                     )
                 }
                 if (!requireVerification) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(HabitsColors.SurfaceContainer)
-                            .border(1.dp, HabitsColors.ContourMuted, CircleShape)
-                            .clickable(onClick = onDismiss),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close", tint = HabitsColors.OnSurface, modifier = Modifier.size(18.dp))
-                    }
+                    LiquidGlassCloseButton(onClick = onDismiss, size = 34.dp)
                 }
             }
 
@@ -164,10 +160,13 @@ fun PermissionsAndAboutModal(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(HabitsColors.SurfaceContainer)
-                                .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(14.dp))
-                                .clickable { context.startActivity(PermissionHelper.appDetailsSettingsIntent(context)) }
+                                .liquidGlassInteractive(
+                                    onClick = { context.startActivity(PermissionHelper.appDetailsSettingsIntent(context)) },
+                                    shape = RoundedCornerShape(14.dp),
+                                    cornerRadiusDp = 14.dp,
+                                    tone = LiquidGlassTone.REGULAR,
+                                    pressScale = 1.02f
+                                )
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -199,7 +198,7 @@ fun PermissionsAndAboutModal(
                         )
                     }
 
-                    Button(
+                    LiquidGlassPillButton(
                         onClick = {
                             when {
                                 !permState.usageAccess -> context.startActivity(PermissionHelper.usageAccessIntent(context))
@@ -208,11 +207,7 @@ fun PermissionsAndAboutModal(
                                 else -> onDismiss()
                             }
                         },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = HabitsColors.InverseSurface,
-                            contentColor = HabitsColors.InverseOnSurface
-                        ),
+                        tone = if (permState.allGranted) LiquidGlassTone.PROMINENT else LiquidGlassTone.PRIMARY,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -241,7 +236,7 @@ fun PermissionsAndAboutModal(
                                 .background(HabitsColors.InverseSurface)
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            Text("v1.0.3", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.InverseOnSurface)
+                            Text("v${BuildConfig.VERSION_NAME}", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.InverseOnSurface)
                         }
                     }
 
@@ -256,7 +251,7 @@ fun PermissionsAndAboutModal(
                     ) {
                         AboutRow("Creator", "Debajit Biswas")
                         HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))
-                        AboutRow("Version", "1.0.3 (Build 103)")
+                        AboutRow("Version", "${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})")
                         HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))
                         AboutRow("Build Date", "Nov 30, 2026")
                         HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))
@@ -270,11 +265,52 @@ fun PermissionsAndAboutModal(
                             .background(HabitsColors.SurfaceContainer.copy(alpha = 0.65f))
                             .border(1.dp, HabitsColors.ContourMuted.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
                             .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("GITHUB UPDATES", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.Primary)
+                        val statusMsg = when (updateState) {
+                            UpdateUiState.Checking -> "Checking github.com/Debajit345/Habits..."
+                            UpdateUiState.UpToDate -> "You are running the latest version (v${BuildConfig.VERSION_NAME})."
+                            is UpdateUiState.Available -> "Update ${updateState.info.tagName} is available on GitHub."
+                            is UpdateUiState.Downloading -> "Downloading update (${updateState.progress}%)..."
+                            is UpdateUiState.ReadyToInstall -> "Downloaded ${updateState.info.tagName} and ready to install."
+                            is UpdateUiState.Failed -> updateState.message
+                            UpdateUiState.Idle -> "Check GitHub Releases for newer versions."
+                        }
+                        Text(statusMsg, style = MaterialTheme.typography.bodyMedium, color = HabitsColors.OnSurfaceVariant)
+                        LiquidGlassPillButton(
+                            onClick = {
+                                if (updateState is UpdateUiState.Available) onOpenAvailableUpdate()
+                                else onCheckUpdates()
+                            },
+                            enabled = updateState !is UpdateUiState.Checking && updateState !is UpdateUiState.Downloading,
+                            tone = if (updateState is UpdateUiState.Available) LiquidGlassTone.PRIMARY else LiquidGlassTone.REGULAR,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.size(8.dp))
+                            Text(
+                                when (updateState) {
+                                    is UpdateUiState.Available -> "Review Update (${updateState.info.tagName})"
+                                    UpdateUiState.Checking -> "Checking..."
+                                    else -> "Check for Updates"
+                                }
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(HabitsColors.SurfaceContainer.copy(alpha = 0.65f))
+                            .border(1.dp, HabitsColors.ContourMuted.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
+                            .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text("DESIGN & ARCHITECTURE", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.Primary)
                         Text(
-                            "Dual-tone obsidian & white-contour liquid UI combining breathing friction, hard app blocks, scheduled focus windows, and GitHub-style daily usage heatmaps.",
+                            "Dual-tone obsidian & white-contour liquid glass UI combining breathing friction, hard app blocks, scheduled focus windows, and GitHub-style daily usage heatmaps.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = HabitsColors.OnSurfaceVariant
                         )
@@ -343,17 +379,7 @@ fun DailyGoalModal(
                     Text("DAILY TARGET", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.Primary)
                     Text("Screen Time Goal", style = MaterialTheme.typography.headlineMedium, color = HabitsColors.OnSurface)
                 }
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(HabitsColors.SurfaceContainer)
-                        .border(1.dp, HabitsColors.ContourMuted, CircleShape)
-                        .clickable(onClick = onDismiss),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = HabitsColors.OnSurface, modifier = Modifier.size(18.dp))
-                }
+                LiquidGlassCloseButton(onClick = onDismiss, size = 34.dp)
             }
 
             Row(
@@ -366,32 +392,26 @@ fun DailyGoalModal(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(HabitsColors.SurfaceContainerHigh)
-                        .border(1.dp, HabitsColors.ContourMuted, CircleShape)
-                        .clickable { draft = (draft - 15).coerceAtLeast(30) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("-", fontFamily = FontFamily.Monospace, fontSize = 18.sp, color = HabitsColors.OnSurface)
-                }
+                LiquidGlassIconButton(
+                    icon = Icons.Rounded.Remove,
+                    contentDescription = "Decrease goal",
+                    onClick = { draft = (draft - 15).coerceAtLeast(30) },
+                    size = 40.dp,
+                    iconSize = 18.dp,
+                    tone = LiquidGlassTone.REGULAR
+                )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(formatHrsMins(draft), style = MaterialTheme.typography.displayLarge, color = HabitsColors.OnSurface)
                     Text("per day", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.OnSurfaceVariant)
                 }
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(HabitsColors.SurfaceContainerHigh)
-                        .border(1.dp, HabitsColors.ContourMuted, CircleShape)
-                        .clickable { draft = (draft + 15).coerceAtMost(480) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("+", fontFamily = FontFamily.Monospace, fontSize = 18.sp, color = HabitsColors.OnSurface)
-                }
+                LiquidGlassIconButton(
+                    icon = Icons.Rounded.Add,
+                    contentDescription = "Increase goal",
+                    onClick = { draft = (draft + 15).coerceAtMost(480) },
+                    size = 40.dp,
+                    iconSize = 18.dp,
+                    tone = LiquidGlassTone.REGULAR
+                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -399,21 +419,16 @@ fun DailyGoalModal(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { mins ->
                             val active = mins == draft
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(CircleShape)
-                                    .background(if (active) HabitsColors.InverseSurface else HabitsColors.SurfaceContainer)
-                                    .border(1.dp, if (active) HabitsColors.Contour else HabitsColors.ContourMuted, CircleShape)
-                                    .clickable { draft = mins }
-                                    .padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
+                            LiquidGlassChip(
+                                selected = active,
+                                onClick = { draft = mins },
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Text(
                                     formatHrsMins(mins),
                                     fontFamily = FontFamily.Monospace,
-                                    fontSize = 11.sp,
-                                    color = if (active) HabitsColors.InverseOnSurface else HabitsColors.OnSurface
+                                    fontSize = 11.sp
                                 )
                             }
                         }
@@ -421,13 +436,9 @@ fun DailyGoalModal(
                 }
             }
 
-            Button(
+            LiquidGlassPillButton(
                 onClick = { onSave(draft) },
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = HabitsColors.InverseSurface,
-                    contentColor = HabitsColors.InverseOnSurface
-                ),
+                tone = LiquidGlassTone.PROMINENT,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Save Daily Goal", style = MaterialTheme.typography.labelLarge)
@@ -486,17 +497,7 @@ fun AppDetailModal(
                         )
                     }
                 }
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(HabitsColors.SurfaceContainer)
-                        .border(1.dp, HabitsColors.ContourMuted, CircleShape)
-                        .clickable(onClick = onDismiss),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = HabitsColors.OnSurface, modifier = Modifier.size(18.dp))
-                }
+                LiquidGlassCloseButton(onClick = onDismiss, size = 34.dp)
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -572,13 +573,9 @@ fun AppDetailModal(
                 }
             }
 
-            Button(
+            LiquidGlassPillButton(
                 onClick = onConfigureLimit,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = HabitsColors.InverseSurface,
-                    contentColor = HabitsColors.InverseOnSurface
-                ),
+                tone = LiquidGlassTone.PROMINENT,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Configure Limit", style = MaterialTheme.typography.labelLarge)
@@ -650,20 +647,16 @@ fun BreathingFrictionModal(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(
+                LiquidGlassPillButton(
                     onClick = onStayFocused,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = HabitsColors.InverseSurface,
-                        contentColor = HabitsColors.InverseOnSurface
-                    ),
+                    tone = LiquidGlassTone.PROMINENT,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Stay Focused (Recommended)", style = MaterialTheme.typography.labelLarge)
                 }
-                OutlinedButton(
+                LiquidGlassPillButton(
                     onClick = onOpenFiveMin,
-                    shape = CircleShape,
+                    tone = LiquidGlassTone.REGULAR,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Open for 5m", color = HabitsColors.OnSurfaceVariant)
@@ -746,13 +739,9 @@ fun HabitUnlockModal(
                 }
             }
 
-            Button(
+            LiquidGlassPillButton(
                 onClick = triggerBiometric,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = HabitsColors.InverseSurface,
-                    contentColor = HabitsColors.InverseOnSurface
-                ),
+                tone = LiquidGlassTone.PROMINENT,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Rounded.Fingerprint, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -783,18 +772,14 @@ fun HabitUnlockModal(
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onDismiss, shape = CircleShape, modifier = Modifier.weight(1f)) {
-                    Text("Keep Blocked", color = HabitsColors.OnSurface)
+                LiquidGlassPillButton(onClick = onDismiss, tone = LiquidGlassTone.REGULAR, modifier = Modifier.weight(1f)) {
+                    Text("Keep Blocked")
                 }
-                Button(
+                LiquidGlassPillButton(
                     onClick = {
                         if (pwd.trim().length >= 4) onVerified() else showError = true
                     },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = HabitsColors.ErrorContainer,
-                        contentColor = HabitsColors.OnErrorContainer
-                    ),
+                    tone = LiquidGlassTone.DANGER,
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("Unlock App")
@@ -808,4 +793,167 @@ fun formatHrsMins(mins: Int): String {
     val h = mins / 60
     val m = mins % 60
     return if (h > 0) "%dh %02dm".format(h, m) else "${m}m"
+}
+
+@Composable
+fun UpdateAvailableModal(
+    updateState: UpdateUiState,
+    onUpdateNow: () -> Unit,
+    onPostponeLater: () -> Unit,
+    onInstallReady: () -> Unit
+) {
+    val info = when (updateState) {
+        is UpdateUiState.Available -> updateState.info
+        is UpdateUiState.Downloading -> updateState.info
+        is UpdateUiState.ReadyToInstall -> updateState.info
+        is UpdateUiState.Failed -> updateState.info
+        else -> null
+    } ?: return
+
+    val isDownloading = updateState is UpdateUiState.Downloading
+    val sizeMb = if (info.assetSizeBytes > 0L) "%.1f MB".format(info.assetSizeBytes / (1024f * 1024f)) else "APK"
+
+    Dialog(
+        onDismissRequest = { if (!isDownloading) onPostponeLater() },
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = !isDownloading,
+            dismissOnClickOutside = !isDownloading
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .heightIn(max = 560.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(HabitsColors.SurfaceContainerLow)
+                .border(1.dp, HabitsColors.Contour, RoundedCornerShape(24.dp))
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column {
+                    Text(
+                        text = "GITHUB RELEASE · UPDATE",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        color = HabitsColors.Primary
+                    )
+                    Text(
+                        text = "${info.title} Available",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = HabitsColors.OnSurface
+                    )
+                    Text(
+                        text = "v${BuildConfig.VERSION_NAME} → v${info.versionName} · $sizeMb",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        color = HabitsColors.OnSurfaceVariant
+                    )
+                }
+                if (!isDownloading) {
+                    LiquidGlassCloseButton(onClick = onPostponeLater, size = 34.dp)
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(HabitsColors.SurfaceContainer)
+                    .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(16.dp))
+                    .verticalScroll(rememberScrollState())
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text("WHAT'S NEW", fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = HabitsColors.Primary)
+                Text(
+                    text = info.releaseNotes,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = HabitsColors.OnSurfaceVariant
+                )
+            }
+
+            when (updateState) {
+                is UpdateUiState.Downloading -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LinearProgressIndicator(
+                            progress = { (updateState.progress / 100f).coerceIn(0f, 1f) },
+                            color = HabitsColors.Primary,
+                            trackColor = HabitsColors.SurfaceContainerHigh,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(CircleShape)
+                        )
+                        Text(
+                            text = "Downloading ${info.tagName} (${updateState.progress}%)...",
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            color = HabitsColors.OnSurfaceVariant
+                        )
+                    }
+                }
+                is UpdateUiState.ReadyToInstall -> {
+                    Text(
+                        text = if (updateState.needsUnknownSourcesPerm) {
+                            "Enable 'Install unknown apps' for Habits, then tap Install APK."
+                        } else {
+                            "APK downloaded. Tap Install APK to confirm update."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = HabitsColors.Primary
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LiquidGlassPillButton(
+                            onClick = onPostponeLater,
+                            tone = LiquidGlassTone.REGULAR,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Later")
+                        }
+                        LiquidGlassPillButton(
+                            onClick = onInstallReady,
+                            tone = LiquidGlassTone.PRIMARY,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Install APK")
+                        }
+                    }
+                }
+                else -> {
+                    if (updateState is UpdateUiState.Failed) {
+                        Text(
+                            text = updateState.message,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            color = HabitsColors.Error
+                        )
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LiquidGlassPillButton(
+                            onClick = onPostponeLater,
+                            tone = LiquidGlassTone.REGULAR,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Later")
+                        }
+                        LiquidGlassPillButton(
+                            onClick = onUpdateNow,
+                            tone = LiquidGlassTone.PROMINENT,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Update Now")
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

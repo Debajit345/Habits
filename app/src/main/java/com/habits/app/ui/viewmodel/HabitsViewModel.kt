@@ -3,12 +3,15 @@ package com.habits.app.ui.viewmodel
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.habits.app.BuildConfig
 import com.habits.app.data.local.AppRuleEntity
 import com.habits.app.data.local.EnforcementMethod
 import com.habits.app.data.local.FocusScheduleEntity
 import com.habits.app.data.prefs.HabitsPrefsStore
 import com.habits.app.domain.limiter.RuleEvaluator
 import com.habits.app.domain.limiter.RulesRepository
+import com.habits.app.domain.update.AppUpdateChecker
+import com.habits.app.domain.update.AppUpdateInfo
 import com.habits.app.domain.usage.CalendarDayRecord
 import com.habits.app.domain.usage.DashboardUsageReport
 import com.habits.app.domain.usage.InstalledApp
@@ -27,9 +30,24 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
+
+sealed interface UpdateUiState {
+    data object Idle : UpdateUiState
+    data object Checking : UpdateUiState
+    data object UpToDate : UpdateUiState
+    data class Available(val info: AppUpdateInfo, val showDialog: Boolean) : UpdateUiState
+    data class Downloading(val info: AppUpdateInfo, val progress: Int) : UpdateUiState
+    data class ReadyToInstall(
+        val info: AppUpdateInfo,
+        val apkFile: File,
+        val needsUnknownSourcesPerm: Boolean
+    ) : UpdateUiState
+    data class Failed(val info: AppUpdateInfo?, val message: String) : UpdateUiState
+}
 
 data class HabitsUiState(
     val permissions: HabitsPermissionsState = HabitsPermissionsState(),
@@ -45,7 +63,8 @@ data class HabitsUiState(
     val focusRunning: Boolean = false,
     val focusSecondsRemaining: Long = 42 * 60L + 15L,
     val calendarMonth: YearMonth = YearMonth.now(),
-    val calendarDays: List<CalendarDayRecord> = emptyList()
+    val calendarDays: List<CalendarDayRecord> = emptyList(),
+    val updateState: UpdateUiState = UpdateUiState.Idle
 )
 
 @HiltViewModel
@@ -69,6 +88,7 @@ class HabitsViewModel @Inject constructor(
     private val focusSecondsFlow = MutableStateFlow(computeRemainingSeconds())
     private val calendarMonthFlow = MutableStateFlow(YearMonth.now())
     private val calendarDaysFlow = MutableStateFlow<List<CalendarDayRecord>>(emptyList())
+    private val updateStateFlow = MutableStateFlow<UpdateUiState>(UpdateUiState.Idle)
 
     val uiState: StateFlow<HabitsUiState> = combine(
         permsFlow,
@@ -83,7 +103,8 @@ class HabitsViewModel @Inject constructor(
         focusRunningFlow,
         focusSecondsFlow,
         calendarMonthFlow,
-        calendarDaysFlow
+        calendarDaysFlow,
+        updateStateFlow
     ) { arr ->
         val perms = arr[0] as HabitsPermissionsState
         val shield = arr[1] as Boolean
@@ -102,6 +123,7 @@ class HabitsViewModel @Inject constructor(
         val month = arr[11] as YearMonth
         @Suppress("UNCHECKED_CAST")
         val calDays = arr[12] as List<CalendarDayRecord>
+        val upd = arr[13] as UpdateUiState
 
         val tracked = buildTrackedAppItems(dash, rules)
 
@@ -119,7 +141,8 @@ class HabitsViewModel @Inject constructor(
             focusRunning = fRun,
             focusSecondsRemaining = fSec,
             calendarMonth = month,
-            calendarDays = calDays
+            calendarDays = calDays,
+            updateState = upd
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HabitsUiState())
 
@@ -128,6 +151,9 @@ class HabitsViewModel @Inject constructor(
             rulesRepository.seedDefaultRulesIfNeeded()
             installedFlow.value = usageRepository.getInstalledApps()
             refreshAll()
+        }
+        viewModelScope.launch {
+            checkForUpdates(manual = false)
         }
         viewModelScope.launch {
             while (true) {
@@ -304,6 +330,87 @@ class HabitsViewModel @Inject constructor(
                 dailyGoalMinutes = prefs.dailyGoalMinutes,
                 totalPreventedToday = totalPrevented
             )
+        }
+    }
+
+    fun checkForUpdates(manual: Boolean = true) {
+        viewModelScope.launch {
+            if (manual) updateStateFlow.value = UpdateUiState.Checking
+            try {
+                val info = AppUpdateChecker.checkLatestRelease(BuildConfig.VERSION_NAME)
+                if (info != null) {
+                    val shouldOpen = manual || !prefs.isUpdatePostponed(info.tagName)
+                    updateStateFlow.value = UpdateUiState.Available(info, showDialog = shouldOpen)
+                } else {
+                    updateStateFlow.value = if (manual) UpdateUiState.UpToDate else UpdateUiState.Idle
+                }
+            } catch (t: Throwable) {
+                if (manual) {
+                    updateStateFlow.value = UpdateUiState.Failed(
+                        info = null,
+                        message = t.message ?: "Unable to check GitHub for updates."
+                    )
+                }
+            }
+        }
+    }
+
+    fun openUpdateConfirmationDialog() {
+        val cur = updateStateFlow.value
+        if (cur is UpdateUiState.Available) {
+            updateStateFlow.value = cur.copy(showDialog = true)
+        } else {
+            checkForUpdates(manual = true)
+        }
+    }
+
+    fun confirmUpdateNow() {
+        val info = when (val cur = updateStateFlow.value) {
+            is UpdateUiState.Available -> cur.info
+            is UpdateUiState.Failed -> cur.info
+            else -> null
+        } ?: return
+
+        viewModelScope.launch {
+            updateStateFlow.value = UpdateUiState.Downloading(info, 0)
+            try {
+                val apkFile = AppUpdateChecker.downloadApk(context, info) { pct ->
+                    updateStateFlow.value = UpdateUiState.Downloading(info, pct)
+                }
+                val launched = AppUpdateChecker.launchApkInstaller(context, apkFile)
+                updateStateFlow.value = UpdateUiState.ReadyToInstall(
+                    info = info,
+                    apkFile = apkFile,
+                    needsUnknownSourcesPerm = !launched
+                )
+            } catch (t: Throwable) {
+                updateStateFlow.value = UpdateUiState.Failed(
+                    info = info,
+                    message = t.message ?: "Download failed. Please try again."
+                )
+            }
+        }
+    }
+
+    fun installDownloadedApk() {
+        val cur = updateStateFlow.value as? UpdateUiState.ReadyToInstall ?: return
+        val launched = AppUpdateChecker.launchApkInstaller(context, cur.apkFile)
+        updateStateFlow.value = cur.copy(needsUnknownSourcesPerm = !launched)
+    }
+
+    fun postponeUpdateLater() {
+        val info = when (val cur = updateStateFlow.value) {
+            is UpdateUiState.Available -> cur.info
+            is UpdateUiState.ReadyToInstall -> cur.info
+            is UpdateUiState.Failed -> cur.info
+            else -> null
+        }
+        if (info != null) {
+            prefs.updatePostponedTag = info.tagName
+            prefs.updatePostponedUntilMs = System.currentTimeMillis() + 24 * 60 * 60_000L
+            updateStateFlow.value = UpdateUiState.Available(info, showDialog = false)
+        } else {
+            updateStateFlow.value = UpdateUiState.Idle
         }
     }
 

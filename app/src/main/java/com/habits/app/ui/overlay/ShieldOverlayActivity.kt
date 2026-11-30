@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import com.habits.app.domain.limiter.RulesRepository
+import com.habits.app.ui.components.LiquidGlassPillButton
+import com.habits.app.ui.components.LiquidGlassTone
 import com.habits.app.ui.theme.HabitsColors
 import com.habits.app.ui.theme.HabitsTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -213,28 +215,22 @@ private fun ShieldOverlayScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            Button(
+            LiquidGlassPillButton(
                 onClick = onStayFocused,
-                shape = RoundedCornerShape(999.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = HabitsColors.InverseSurface,
-                    contentColor = HabitsColors.InverseOnSurface
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
+                tone = LiquidGlassTone.PROMINENT,
+                minHeight = 50.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Stay Focused (Recommended)", fontWeight = FontWeight.SemiBold)
             }
 
             if (!isTurnedOff) {
-                OutlinedButton(
+                LiquidGlassPillButton(
                     onClick = onOpenFiveMin,
                     enabled = countdown == 0,
-                    shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
+                    tone = LiquidGlassTone.REGULAR,
+                    minHeight = 48.dp,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = if (countdown > 0) "Wait ${countdown}s..." else "Open $appName for 5m",

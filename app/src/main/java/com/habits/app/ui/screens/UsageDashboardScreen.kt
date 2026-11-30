@@ -95,7 +95,10 @@ import com.habits.app.domain.usage.TrackedAppItem
 import com.habits.app.ui.components.AppDetailModal
 import com.habits.app.ui.components.CardDiffractionGlow
 import com.habits.app.ui.components.DailyGoalModal
+import com.habits.app.ui.components.LiquidGlassPillButton
+import com.habits.app.ui.components.LiquidGlassTone
 import com.habits.app.ui.components.LiquidSegmentedTabs
+import com.habits.app.ui.components.liquidGlassInteractive
 import com.habits.app.ui.components.formatHrsMins
 import com.habits.app.ui.components.glassBorderBrush
 import com.habits.app.ui.components.liquidStretchPress
@@ -236,14 +239,11 @@ fun UsageDashboardScreen(
                         color = HabitsColors.OnSurfaceVariant
                     )
                 }
-                Button(
+                LiquidGlassPillButton(
                     onClick = onDismissInsight,
-                    shape = CircleShape,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = HabitsColors.SurfaceContainerHigh,
-                        contentColor = HabitsColors.OnSurface
-                    )
+                    tone = LiquidGlassTone.REGULAR,
+                    minHeight = 34.dp,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text("Got it", fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
@@ -264,9 +264,13 @@ fun UsageDashboardScreen(
                 )
                 Row(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(onClick = onNavigateToLimits)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .liquidGlassInteractive(
+                            onClick = onNavigateToLimits,
+                            shape = CircleShape,
+                            tone = LiquidGlassTone.REGULAR,
+                            pressScale = 1.06f
+                        )
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {

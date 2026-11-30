@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.habits.app.domain.usage.CalendarDayRecord
 import com.habits.app.ui.components.CardDiffractionGlow
+import com.habits.app.ui.components.LiquidGlassIconButton
+import com.habits.app.ui.components.LiquidGlassTone
 import com.habits.app.ui.components.formatHrsMins
 import com.habits.app.ui.components.glassBorderBrush
 import com.habits.app.ui.theme.HabitsColors
@@ -378,17 +380,14 @@ private fun CircleStepButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .clip(CircleShape)
-            .background(HabitsColors.SurfaceContainer)
-            .border(1.dp, HabitsColors.ContourMuted, CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icon, contentDescription = null, tint = HabitsColors.OnSurface, modifier = Modifier.size(18.dp))
-    }
+    LiquidGlassIconButton(
+        icon = icon,
+        contentDescription = null,
+        onClick = onClick,
+        size = 34.dp,
+        iconSize = 18.dp,
+        tone = LiquidGlassTone.REGULAR
+    )
 }
 
 @Composable

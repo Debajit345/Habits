@@ -49,12 +49,14 @@ import com.habits.app.ui.components.HabitsHeader
 import com.habits.app.ui.components.HabitsNavTab
 import com.habits.app.ui.components.PermissionsAndAboutModal
 import com.habits.app.ui.components.ShieldOffBanner
+import com.habits.app.ui.components.UpdateAvailableModal
 import com.habits.app.ui.screens.LimitsFocusScreen
 import com.habits.app.ui.screens.UsageCalendarScreen
 import com.habits.app.ui.screens.UsageDashboardScreen
 import com.habits.app.ui.theme.HabitsColors
 import com.habits.app.ui.theme.HabitsTheme
 import com.habits.app.ui.viewmodel.HabitsViewModel
+import com.habits.app.ui.viewmodel.UpdateUiState
 import dagger.hilt.android.AndroidEntryPoint
 import androidx.fragment.app.FragmentActivity
 
@@ -225,6 +227,12 @@ class MainActivity : FragmentActivity() {
                         PermissionsAndAboutModal(
                             permState = uiState.permissions,
                             requireVerification = !uiState.permissions.allGranted,
+                            updateState = uiState.updateState,
+                            onCheckUpdates = viewModel::checkForUpdates,
+                            onOpenAvailableUpdate = {
+                                showPermsModal = false
+                                viewModel.openUpdateConfirmationDialog()
+                            },
                             onDismiss = {
                                 if (uiState.permissions.allGranted) {
                                     pendingPermsGate = false
@@ -235,6 +243,20 @@ class MainActivity : FragmentActivity() {
                                 }
                             }
                         )
+                    } else if (uiState.permissions.allGranted) {
+                        val upd = uiState.updateState
+                        val showUpdateModal = (upd is UpdateUiState.Available && upd.showDialog) ||
+                            upd is UpdateUiState.Downloading ||
+                            upd is UpdateUiState.ReadyToInstall ||
+                            (upd is UpdateUiState.Failed && upd.info != null)
+                        if (showUpdateModal) {
+                            UpdateAvailableModal(
+                                updateState = upd,
+                                onUpdateNow = viewModel::confirmUpdateNow,
+                                onPostponeLater = viewModel::postponeUpdateLater,
+                                onInstallReady = viewModel::installDownloadedApk
+                            )
+                        }
                     }
 
                     if (showHeaderBreathing) {

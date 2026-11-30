@@ -41,10 +41,10 @@ Habits (`com.habits.app`) is an on-device digital wellbeing and focus shield bui
 
 | Layer | Technologies & Components |
 | --- | --- |
-| **UI & Motion** | Jetpack Compose (BOM `2024.12.01`), Material 3, unclipped Liquid Glass expandable tab switchers (`LiquidGlassSwitcherTrack`), continuous RGB animated wordmark |
+| **UI & Motion** | Jetpack Compose (BOM `2024.12.01`), Material 3, Apple Liquid Glass-inspired AGSL `RuntimeShader` & Canvas optical refraction (`LiquidGlass.kt`) across tabs, menu bars, close crosses, switches, and buttons, continuous RGB animated wordmark |
 | **Native Core (C++20 JNI)** | `app/src/main/cpp/habits_core.cpp` compiled with CMake `3.31.6` & NDK `27.3.13750724` (`-O3 -ffast-math`) for zero-boxing usage-event folding (`nativeAggregateEvents`) and bitwise schedule evaluation (`nativeIsScheduleActive`), with JVM fallback for unit tests |
 | **Background Enforcement** | `HabitsShieldService` (500ms `UsageStatsManager` foreground event monitor — no Accessibility Service needed so Paytm & UPI apps work undisturbed), `HabitsNotificationListenerService` (notification suppression & Focus pause), `ShieldOverlayActivity`, `BootCompletedReceiver` |
-| **Persistence & DI** | Room (`HabitsDatabase` v2 with `MIGRATION_1_2`), `HabitsPrefsStore`, Hilt (`2.53.1`), WorkManager (`SnapshotWorker`) |
+| **Updates & Persistence** | Room (`HabitsDatabase` v2 with `MIGRATION_1_2`), `HabitsPrefsStore`, Hilt (`2.53.1`), WorkManager (`SnapshotWorker`), `AppUpdateChecker` (GitHub Releases check + user-confirmed APK installer) |
 
 ### Project Structure
 
@@ -62,12 +62,13 @@ app/src/main/
 │   ├── di/                          # Hilt AppModule
 │   ├── domain/
 │   │   ├── limiter/                 # RuleEvaluator (launches & notification severity) & RulesRepository
+│   │   ├── update/                  # AppUpdateChecker (GitHub Release check & in-app APK updater)
 │   │   └── usage/                   # UsageSessionAggregator & UsageRepository
 │   ├── nativecore/                  # NativeHabitsEngine JNI wrapper
 │   ├── receiver/                    # BootCompletedReceiver
 │   ├── service/                     # HabitsShieldService, HabitsNotificationListenerService
 │   ├── ui/
-│   │   ├── components/              # LiquidGlassSwitcherTrack, HabitsHeader, HabitsBottomDock, Modals
+│   │   ├── components/              # LiquidGlass shaders/buttons/crosses, HabitsHeader, HabitsBottomDock, Modals
 │   │   ├── overlay/                 # ShieldOverlayActivity (lock & breathing friction screen)
 │   │   ├── screens/                 # UsageDashboardScreen, LimitsFocusScreen, UsageCalendarScreen
 │   │   ├── theme/                   # Obsidian & contour design tokens
@@ -81,8 +82,8 @@ app/src/main/
 
 ## Installation & Permissions
 
-1. Download **`Habits-v1.0.3-release.apk`** from [GitHub Releases](../../releases) (or from [`releases/Habits-v1.0.3-release.apk`](releases/Habits-v1.0.3-release.apk)).
-   - SHA-256: `a33a8405430eb976e36bdb01fde62693a530edf51337cb28b1e746e266b4cbef`
+1. Download **`Habits-v1.0.4-release.apk`** from [GitHub Releases](../../releases) (or from [`releases/Habits-v1.0.4-release.apk`](releases/Habits-v1.0.4-release.apk)).
+   - SHA-256: `accb8c744fa79afca49d9851f2ac9847b11a3958c05abc58bc82f0c865e21f40`
 2. Install the APK on **Android 8.0+ (API 26+)**.
 3. On first launch, **Habits** automatically opens the setup dialog and verifies all **3 required** permissions before starting (no Accessibility Service or Battery exemption required, ensuring full compatibility with **Paytm**, PhonePe, Google Pay, and banking apps):
    - **Usage Access (Required)** — reads app foreground events & pickup counts (`PACKAGE_USAGE_STATS`)
@@ -117,7 +118,7 @@ app/src/main/
 
 ## Privacy
 
-All usage logs, rules, focus schedules, daily snapshots, and biometric verification stay **100% on-device** with zero analytics, network telemetry, or cloud sync.
+All usage logs, rules, focus schedules, daily snapshots, and biometric verification stay **100% on-device** with zero analytics, behavioral telemetry, or cloud sync. Network access (`INTERNET`) is used solely for checking new public GitHub Releases (`Debajit345/Habits`) and downloading APK updates after explicit user confirmation.
 
 ---
 
