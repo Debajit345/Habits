@@ -75,15 +75,15 @@ app/src/main/
 │   │   └── viewmodel/               # HabitsViewModel state holder
 │   ├── util/                        # PermissionHelper (3 required permissions verified on startup)
 │   └── worker/                      # SnapshotWorker (periodic daily snapshots)
-└── res/                             # Adaptive icon, bundled habits_sans.ttf, XML paths, strings, themes
+└── res/                             # Adaptive Liquid Glass Focus Ring icon (+ monochrome themed), habits_sans.ttf, themes
 ```
 
 ---
 
 ## Installation & Permissions
 
-1. Download **`Habits-v1.2.0-release.apk`** from [GitHub Releases](../../releases) (or from [`releases/Habits-v1.2.0-release.apk`](releases/Habits-v1.2.0-release.apk)).
-   - SHA-256: `9092062f3b8ee2629accfe4b5344f3fac96457f86322b4b2adf031d3af79607c`
+1. Download **`Habits-v1.2.1-release.apk`** from [GitHub Releases](../../releases) (or from [`releases/Habits-v1.2.1-release.apk`](releases/Habits-v1.2.1-release.apk)).
+   - SHA-256: `c5fe606d41f94106cf1ec7bb5520f0751beab85185e4dbe332af1971399afcc6`
 2. Install the APK on **Android 8.0+ (API 26+)**.
 3. On first launch, **Habits** automatically opens the setup dialog and verifies all **3 required** permissions before starting (no Accessibility Service or Battery exemption required, ensuring full compatibility with **Paytm**, PhonePe, Google Pay, and banking apps):
    - **Usage Access (Required)** — reads app foreground events & pickup counts (`PACKAGE_USAGE_STATS`)
