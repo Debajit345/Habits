@@ -53,7 +53,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -90,16 +89,10 @@ fun PermissionsAndAboutModal(
             dismissOnClickOutside = !requireVerification
         )
     ) {
-        Column(
+        LiquidGlassDialogCard(
             modifier = Modifier
-                .fillMaxWidth()
                 .padding(16.dp)
                 .heightIn(max = 640.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(HabitsColors.SurfaceContainerLow)
-                .border(1.dp, HabitsColors.Contour, RoundedCornerShape(24.dp))
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -109,8 +102,7 @@ fun PermissionsAndAboutModal(
                 Column {
                     Text(
                         text = "HABITS · ANDROID SETUP",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = HabitsColors.Primary
                     )
                     Text(
@@ -173,24 +165,15 @@ fun PermissionsAndAboutModal(
                         ) {
                             Text(
                                 text = "Restricted setting? Open App Info → ⋮ → Allow restricted settings",
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 10.sp,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp),
                                 color = HabitsColors.OnSurfaceVariant,
                                 modifier = Modifier.weight(1f)
                             )
                         }
                     }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(HabitsColors.SurfaceContainer.copy(alpha = 0.65f))
-                            .border(1.dp, HabitsColors.ContourMuted.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text("PAYMENT & PRIVACY SAFE", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.Primary)
+                    LiquidGlassInnerWell {
+                        Text("PAYMENT & PRIVACY SAFE", style = MaterialTheme.typography.labelSmall, color = HabitsColors.Primary)
                         Text(
                             "Payment & UPI apps (Paytm, PhonePe, Google Pay, banking apps) are always excluded from blocks and overlays. All logs stay 100% on-device.",
                             style = MaterialTheme.typography.bodyMedium,
@@ -216,58 +199,38 @@ fun PermissionsAndAboutModal(
                         )
                     }
                 } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(HabitsColors.SurfaceContainer)
-                            .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(16.dp))
-                            .padding(14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            HabitsWordmark()
-                            Text("Screen Time Limiter for Android", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.OnSurfaceVariant)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(HabitsColors.InverseSurface)
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                    LiquidGlassInnerWell(padding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("v${BuildConfig.VERSION_NAME}", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.InverseOnSurface)
+                            Column {
+                                HabitsWordmark()
+                                Text("Screen Time Limiter for Android", style = MaterialTheme.typography.labelSmall, color = HabitsColors.OnSurfaceVariant)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .liquidGlassSurface(shape = CircleShape, tone = LiquidGlassTone.PROMINENT)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text("v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelSmall, color = HabitsColors.InverseOnSurface)
+                            }
                         }
                     }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(HabitsColors.SurfaceContainer)
-                            .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(16.dp))
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                    LiquidGlassInnerWell(padding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         AboutRow("Creator", "Debajit Biswas")
-                        HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))
+                        HorizontalDivider(color = HabitsColors.ContourMuted)
                         AboutRow("Version", "${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})")
-                        HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))
+                        HorizontalDivider(color = HabitsColors.ContourMuted)
                         AboutRow("Build Date", "Nov 30, 2026")
-                        HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))
+                        HorizontalDivider(color = HabitsColors.ContourMuted)
                         AboutRow("Target Platform", "Android 15+")
                     }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(HabitsColors.SurfaceContainer.copy(alpha = 0.65f))
-                            .border(1.dp, HabitsColors.ContourMuted.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("GITHUB UPDATES", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.Primary)
+                    LiquidGlassInnerWell(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("GITHUB UPDATES", style = MaterialTheme.typography.labelSmall, color = HabitsColors.Primary)
                         val statusMsg = when (updateState) {
                             UpdateUiState.Checking -> "Checking github.com/Debajit345/Habits..."
                             UpdateUiState.UpToDate -> "You are running the latest version (v${BuildConfig.VERSION_NAME})."
@@ -299,18 +262,10 @@ fun PermissionsAndAboutModal(
                         }
                     }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(HabitsColors.SurfaceContainer.copy(alpha = 0.65f))
-                            .border(1.dp, HabitsColors.ContourMuted.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text("DESIGN & ARCHITECTURE", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.Primary)
+                    LiquidGlassInnerWell(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("DESIGN & ARCHITECTURE", style = MaterialTheme.typography.labelSmall, color = HabitsColors.Primary)
                         Text(
-                            "Dual-tone obsidian & white-contour liquid glass UI combining breathing friction, hard app blocks, scheduled focus windows, and GitHub-style daily usage heatmaps.",
+                            "Graphite grey Apple-inspired spatial glass UI combining optical refraction, breathing friction, hard app blocks, scheduled focus windows, and usage heatmaps.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = HabitsColors.OnSurfaceVariant
                         )
@@ -326,17 +281,20 @@ private fun PermissionRow(title: String, sub: String, granted: Boolean, onClick:
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(HabitsColors.SurfaceContainer)
-            .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .liquidGlassInteractive(
+                onClick = onClick,
+                shape = RoundedCornerShape(16.dp),
+                cornerRadiusDp = 16.dp,
+                tone = if (granted) LiquidGlassTone.PRIMARY else LiquidGlassTone.REGULAR,
+                pressScale = 1.015f
+            )
             .padding(12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.labelLarge, color = HabitsColors.OnSurface)
-            Text(sub, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.OnSurfaceVariant)
+            Text(sub, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp), color = HabitsColors.OnSurfaceVariant)
         }
         HabitsSwitch(checked = granted, onCheckedChange = { onClick() })
     }
@@ -345,7 +303,7 @@ private fun PermissionRow(title: String, sub: String, granted: Boolean, onClick:
 @Composable
 private fun AboutRow(label: String, value: String) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.OnSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = HabitsColors.OnSurfaceVariant)
         Text(value, style = MaterialTheme.typography.labelLarge, color = HabitsColors.OnSurface)
     }
 }
@@ -360,14 +318,8 @@ fun DailyGoalModal(
     val presets = listOf(90, 120, 150, 180, 240, 300)
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(HabitsColors.SurfaceContainerLow)
-                .border(1.dp, HabitsColors.Contour, RoundedCornerShape(24.dp))
-                .padding(20.dp),
+        LiquidGlassDialogCard(
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
@@ -376,42 +328,39 @@ fun DailyGoalModal(
                 verticalAlignment = Alignment.Top
             ) {
                 Column {
-                    Text("DAILY TARGET", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.Primary)
+                    Text("DAILY TARGET", style = MaterialTheme.typography.labelSmall, color = HabitsColors.Primary)
                     Text("Screen Time Goal", style = MaterialTheme.typography.headlineMedium, color = HabitsColors.OnSurface)
                 }
                 LiquidGlassCloseButton(onClick = onDismiss, size = 34.dp)
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(HabitsColors.SurfaceContainer)
-                    .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(16.dp))
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LiquidGlassIconButton(
-                    icon = Icons.Rounded.Remove,
-                    contentDescription = "Decrease goal",
-                    onClick = { draft = (draft - 15).coerceAtLeast(30) },
-                    size = 40.dp,
-                    iconSize = 18.dp,
-                    tone = LiquidGlassTone.REGULAR
-                )
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(formatHrsMins(draft), style = MaterialTheme.typography.displayLarge, color = HabitsColors.OnSurface)
-                    Text("per day", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.OnSurfaceVariant)
+            LiquidGlassInnerWell(padding = PaddingValues(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LiquidGlassIconButton(
+                        icon = Icons.Rounded.Remove,
+                        contentDescription = "Decrease goal",
+                        onClick = { draft = (draft - 15).coerceAtLeast(30) },
+                        size = 40.dp,
+                        iconSize = 18.dp,
+                        tone = LiquidGlassTone.REGULAR
+                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(formatHrsMins(draft), style = MaterialTheme.typography.displayLarge, color = HabitsColors.OnSurface)
+                        Text("per day", style = MaterialTheme.typography.bodyMedium, color = HabitsColors.OnSurfaceVariant)
+                    }
+                    LiquidGlassIconButton(
+                        icon = Icons.Rounded.Add,
+                        contentDescription = "Increase goal",
+                        onClick = { draft = (draft + 15).coerceAtMost(480) },
+                        size = 40.dp,
+                        iconSize = 18.dp,
+                        tone = LiquidGlassTone.REGULAR
+                    )
                 }
-                LiquidGlassIconButton(
-                    icon = Icons.Rounded.Add,
-                    contentDescription = "Increase goal",
-                    onClick = { draft = (draft + 15).coerceAtMost(480) },
-                    size = 40.dp,
-                    iconSize = 18.dp,
-                    tone = LiquidGlassTone.REGULAR
-                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -427,8 +376,7 @@ fun DailyGoalModal(
                             ) {
                                 Text(
                                     formatHrsMins(mins),
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 11.sp
+                                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp)
                                 )
                             }
                         }
@@ -457,14 +405,8 @@ fun AppDetailModal(
     val maxM = (app.last7DaysMinutes.maxOfOrNull { it.second } ?: 30).coerceAtLeast(30)
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(HabitsColors.SurfaceContainerLow)
-                .border(1.dp, HabitsColors.Contour, RoundedCornerShape(24.dp))
-                .padding(20.dp),
+        LiquidGlassDialogCard(
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
@@ -480,9 +422,11 @@ fun AppDetailModal(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(HabitsColors.SurfaceContainerHigh)
-                            .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(12.dp)),
+                            .liquidGlassSurface(
+                                shape = RoundedCornerShape(12.dp),
+                                tone = LiquidGlassTone.PRIMARY,
+                                cornerRadiusDp = 12.dp
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Rounded.BarChart, contentDescription = null, tint = HabitsColors.Primary)
@@ -491,8 +435,7 @@ fun AppDetailModal(
                         Text(app.appName, style = MaterialTheme.typography.headlineMedium, color = HabitsColors.OnSurface)
                         Text(
                             "${app.usedMinutesToday}m today · ${app.limitMinutes}m limit · ${app.methodLabel}",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                             color = HabitsColors.OnSurfaceVariant
                         )
                     }
@@ -506,22 +449,13 @@ fun AppDetailModal(
                 MetricBox("Pickups", "${app.pickupsToday}×", HabitsColors.Tertiary, Modifier.weight(1f))
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(HabitsColors.SurfaceContainer)
-                    .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(16.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            LiquidGlassInnerWell(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("7-Day App Usage", style = MaterialTheme.typography.labelLarge, color = HabitsColors.OnSurface)
                     val sel = app.last7DaysMinutes.getOrNull(selectedDayIdx)
                     Text(
                         text = sel?.let { "${it.first}: ${it.second}m" } ?: "Tap a day",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = HabitsColors.Primary
                     )
                 }
@@ -533,7 +467,7 @@ fun AppDetailModal(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    app.last7DaysMinutes.forEachIndexed { i, (label, mins) ->
+                    app.last7DaysMinutes.forEachIndexed { i, (_, mins) ->
                         val frac = (mins.toFloat() / maxM.toFloat()).coerceIn(0.14f, 1f)
                         val active = i == selectedDayIdx
                         Column(
@@ -548,12 +482,11 @@ fun AppDetailModal(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .fillMaxHeight(frac)
-                                    .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                    .background(if (active) HabitsColors.Primary else HabitsColors.SurfaceContainerHighest)
-                                    .border(
-                                        1.dp,
-                                        if (active) HabitsColors.Contour else HabitsColors.ContourMuted,
-                                        RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
+                                    .liquidGlassSurface(
+                                        shape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp),
+                                        tone = if (active) LiquidGlassTone.PRIMARY else LiquidGlassTone.REGULAR,
+                                        cornerRadiusDp = 6.dp,
+                                        interactiveBoost = active
                                     )
                             )
                         }
@@ -563,8 +496,7 @@ fun AppDetailModal(
                     app.last7DaysMinutes.forEach { (label, _) ->
                         Text(
                             text = label.take(1),
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.labelSmall,
                             color = HabitsColors.OnSurfaceVariant,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f)
@@ -586,14 +518,13 @@ fun AppDetailModal(
 
 @Composable
 private fun MetricBox(label: String, value: String, valueColor: Color, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(HabitsColors.SurfaceContainer)
-            .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(14.dp))
-            .padding(10.dp)
+    LiquidGlassInnerWell(
+        modifier = modifier,
+        cornerRadius = 14.dp,
+        padding = PaddingValues(10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text(label, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.OnSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = HabitsColors.OnSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleMedium, color = valueColor)
     }
 }
@@ -613,24 +544,23 @@ fun BreathingFrictionModal(
     )
 
     Dialog(onDismissRequest = onStayFocused, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(HabitsColors.SurfaceContainerLow)
-                .border(1.dp, HabitsColors.Contour, RoundedCornerShape(24.dp))
-                .padding(24.dp),
+        LiquidGlassDialogCard(
+            modifier = Modifier.padding(24.dp),
+            padding = PaddingValues(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+            ambientLeftColor = HabitsColors.DiffractCyan,
+            ambientRightColor = HabitsColors.Primary
         ) {
             Box(
                 modifier = Modifier
                     .size(96.dp)
                     .scale(pulse)
-                    .clip(CircleShape)
-                    .background(HabitsColors.PrimaryContainer.copy(alpha = 0.6f))
-                    .border(1.dp, HabitsColors.Primary, CircleShape),
+                    .liquidGlassSurface(
+                        shape = CircleShape,
+                        tone = LiquidGlassTone.PRIMARY,
+                        interactiveBoost = true
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Rounded.Spa, contentDescription = null, tint = HabitsColors.Primary, modifier = Modifier.size(40.dp))
@@ -708,28 +638,24 @@ fun HabitUnlockModal(
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(HabitsColors.SurfaceContainerLow)
-                .border(1.dp, HabitsColors.Error, RoundedCornerShape(24.dp))
-                .padding(20.dp),
+        LiquidGlassDialogCard(
+            modifier = Modifier.padding(20.dp),
+            tone = LiquidGlassTone.DANGER,
+            ambientLeftColor = HabitsColors.Error,
+            ambientRightColor = HabitsColors.DiffractAmber,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(CircleShape)
-                        .background(HabitsColors.ErrorContainer),
+                        .liquidGlassSurface(shape = CircleShape, tone = LiquidGlassTone.DANGER, interactiveBoost = true),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Rounded.Warning, contentDescription = null, tint = HabitsColors.OnErrorContainer)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("HABIT ALERT", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.Error)
+                    Text("HABIT ALERT", style = MaterialTheme.typography.labelSmall, color = HabitsColors.Error)
                     Text("You are breaking your habits", style = MaterialTheme.typography.headlineMedium, color = HabitsColors.OnSurface)
                     Text(
                         "$appName is Blocked. Verify with biometrics or password to switch to $targetMethodLabel.",
@@ -751,7 +677,7 @@ fun HabitUnlockModal(
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HorizontalDivider(modifier = Modifier.weight(1f), color = HabitsColors.ContourMuted)
-                Text("OR PASSWORD", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.OnSurfaceVariant)
+                Text("OR PASSWORD", style = MaterialTheme.typography.labelSmall, color = HabitsColors.OnSurfaceVariant)
                 HorizontalDivider(modifier = Modifier.weight(1f), color = HabitsColors.ContourMuted)
             }
 
@@ -768,7 +694,7 @@ fun HabitUnlockModal(
                 modifier = Modifier.fillMaxWidth()
             )
             if (showError) {
-                Text("Enter at least 4 characters to verify.", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.Error)
+                Text("Enter at least 4 characters to verify.", style = MaterialTheme.typography.labelSmall, color = HabitsColors.Error)
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -821,15 +747,10 @@ fun UpdateAvailableModal(
             dismissOnClickOutside = !isDownloading
         )
     ) {
-        Column(
+        LiquidGlassDialogCard(
             modifier = Modifier
-                .fillMaxWidth()
                 .padding(16.dp)
-                .heightIn(max = 560.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(HabitsColors.SurfaceContainerLow)
-                .border(1.dp, HabitsColors.Contour, RoundedCornerShape(24.dp))
-                .padding(20.dp),
+                .heightIn(max = 560.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
@@ -840,8 +761,7 @@ fun UpdateAvailableModal(
                 Column {
                     Text(
                         text = "GITHUB RELEASE · UPDATE",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = HabitsColors.Primary
                     )
                     Text(
@@ -851,8 +771,7 @@ fun UpdateAvailableModal(
                     )
                     Text(
                         text = "v${BuildConfig.VERSION_NAME} → v${info.versionName} · $sizeMb",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = HabitsColors.OnSurfaceVariant
                     )
                 }
@@ -861,18 +780,13 @@ fun UpdateAvailableModal(
                 }
             }
 
-            Column(
+            LiquidGlassInnerWell(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .weight(1f, fill = false)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(HabitsColors.SurfaceContainer)
-                    .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(16.dp))
-                    .verticalScroll(rememberScrollState())
-                    .padding(12.dp),
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("WHAT'S NEW", fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = HabitsColors.Primary)
+                Text("WHAT'S NEW", style = MaterialTheme.typography.labelSmall, color = HabitsColors.Primary)
                 Text(
                     text = info.releaseNotes,
                     style = MaterialTheme.typography.bodyMedium,
@@ -894,8 +808,7 @@ fun UpdateAvailableModal(
                         )
                         Text(
                             text = "Downloading ${info.tagName} (${updateState.progress}%)...",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.labelSmall,
                             color = HabitsColors.OnSurfaceVariant
                         )
                     }
@@ -931,8 +844,7 @@ fun UpdateAvailableModal(
                     if (updateState is UpdateUiState.Failed) {
                         Text(
                             text = updateState.message,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.labelSmall,
                             color = HabitsColors.Error
                         )
                     }

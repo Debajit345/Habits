@@ -5,52 +5,86 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.habits.app.R
 
 object HabitsColors {
-    val Primary = Color(0xFF62DF7D)
-    val OnPrimary = Color(0xFF003914)
-    val PrimaryContainer = Color(0xFF005320)
-    val OnPrimaryContainer = Color(0xFFC5FFC8)
+    // Apple Space-Grey / Graphite neutral palette + vibrant optical accents
+    val Primary = Color(0xFF4ADE80)
+    val OnPrimary = Color(0xFF042F16)
+    val PrimaryContainer = Color(0xFF14422B)
+    val OnPrimaryContainer = Color(0xFFD1FAE5)
 
-    val Secondary = Color(0xFFA1D3A4)
-    val Tertiary = Color(0xFFFF86A0)
-    val TertiaryContainer = Color(0xFF660027)
-    val OnTertiaryContainer = Color(0xFFFFD9DE)
+    val Secondary = Color(0xFF93C5FD)
+    val Tertiary = Color(0xFFFB7185)
+    val TertiaryContainer = Color(0xFF4C1D2A)
+    val OnTertiaryContainer = Color(0xFFFFE4E6)
 
-    val Error = Color(0xFFFFB4AB)
-    val ErrorContainer = Color(0xFF93000A)
-    val OnErrorContainer = Color(0xFFFFDAD6)
+    val Error = Color(0xFFFF6B72)
+    val ErrorContainer = Color(0xFF5A1A22)
+    val OnErrorContainer = Color(0xFFFFE4E6)
 
-    val Surface = Color(0xFF090A0D)
-    val SurfaceContainerLow = Color(0xFF12151B)
-    val SurfaceContainer = Color(0xFF181C24)
-    val SurfaceContainerHigh = Color(0xFF202530)
-    val SurfaceContainerHighest = Color(0xFF2A303E)
+    // Graphite Grey Canvas & Translucent Frosted Surfaces
+    val Surface = Color(0xFF1E2025)
+    val SurfaceCanvasTop = Color(0xFF24272E)
+    val SurfaceCanvasBottom = Color(0xFF181A1F)
+    val SurfaceContainerLow = Color(0xFF272A32)
+    val SurfaceContainer = Color(0xFF2F333D)
+    val SurfaceContainerHigh = Color(0xFF393E4A)
+    val SurfaceContainerHighest = Color(0xFF464C5A)
 
-    val OnSurface = Color(0xFFF4F6F8)
-    val OnSurfaceVariant = Color(0xFFA8B0BE)
-    val Outline = Color(0xFF5A6270)
+    val OnSurface = Color(0xFFF6F7FB)
+    val OnSurfaceVariant = Color(0xFFB5BCCB)
+    val Outline = Color(0xFF6B7280)
 
-    val Contour = Color(0xFFE2E8F0)
-    val ContourMuted = Color(0xFF323846)
+    val Contour = Color(0x52FFFFFF)
+    val ContourMuted = Color(0x26FFFFFF)
 
     val InverseSurface = Color(0xFFF8FAFC)
-    val InverseOnSurface = Color(0xFF090A0D)
+    val InverseOnSurface = Color(0xFF181A1F)
 
-    val Calendar0 = Color(0xFF181C24)
-    val Calendar1 = Color(0xFF003914)
-    val Calendar2 = Color(0xFF006E2D)
-    val Calendar3 = Color(0xFF1CA64D)
-    val Calendar4 = Color(0xFF62DF7D)
+    val Calendar0 = Color(0xFF2F333D)
+    val Calendar1 = Color(0xFF14532D)
+    val Calendar2 = Color(0xFF15803D)
+    val Calendar3 = Color(0xFF22C55E)
+    val Calendar4 = Color(0xFF4ADE80)
 
-    val DiffractCyan = Color(0xFF38BDF8)
-    val DiffractMagenta = Color(0xFFF43F5E)
-    val DiffractAmber = Color(0xFFF59E0B)
+    // Ambient optical dispersion light sources
+    val DiffractCyan = Color(0xFF5EEAD4)
+    val DiffractSky = Color(0xFF60A5FA)
+    val DiffractMagenta = Color(0xFFF472B6)
+    val DiffractAmber = Color(0xFFFBBF24)
 }
+
+@OptIn(ExperimentalTextApi::class)
+val HabitsSans = FontFamily(
+    Font(
+        resId = R.font.habits_sans,
+        weight = FontWeight.Normal,
+        variationSettings = FontVariation.Settings(FontVariation.weight(400))
+    ),
+    Font(
+        resId = R.font.habits_sans,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(FontVariation.weight(500))
+    ),
+    Font(
+        resId = R.font.habits_sans,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(600))
+    ),
+    Font(
+        resId = R.font.habits_sans,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(700))
+    )
+)
 
 private val HabitsDarkScheme = darkColorScheme(
     primary = HabitsColors.Primary,
@@ -74,19 +108,62 @@ private val HabitsDarkScheme = darkColorScheme(
 )
 
 val HabitsTypography = Typography(
-    displayLarge = TextStyle(fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = (-0.5).sp, fontWeight = FontWeight.Bold),
-    headlineLarge = TextStyle(fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.25).sp, fontWeight = FontWeight.Bold),
-    headlineMedium = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.15).sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
-    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = 0.1.sp, fontWeight = FontWeight.SemiBold),
-    labelSmall = TextStyle(
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.25.sp,
-        fontFamily = FontFamily.Monospace,
+    displayLarge = TextStyle(
+        fontFamily = HabitsSans,
+        fontSize = 34.sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-0.9).sp,
+        fontWeight = FontWeight.Bold,
+        fontFeatureSettings = "tnum"
+    ),
+    headlineLarge = TextStyle(
+        fontFamily = HabitsSans,
+        fontSize = 25.sp,
+        lineHeight = 30.sp,
+        letterSpacing = (-0.5).sp,
+        fontWeight = FontWeight.Bold
+    ),
+    headlineMedium = TextStyle(
+        fontFamily = HabitsSans,
+        fontSize = 20.sp,
+        lineHeight = 25.sp,
+        letterSpacing = (-0.3).sp,
+        fontWeight = FontWeight.SemiBold
+    ),
+    titleMedium = TextStyle(
+        fontFamily = HabitsSans,
+        fontSize = 16.sp,
+        lineHeight = 21.sp,
+        letterSpacing = (-0.2).sp,
+        fontWeight = FontWeight.SemiBold
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = HabitsSans,
+        fontSize = 15.sp,
+        lineHeight = 21.sp,
         fontWeight = FontWeight.Normal
+    ),
+    bodyMedium = TextStyle(
+        fontFamily = HabitsSans,
+        fontSize = 13.5.sp,
+        lineHeight = 19.sp,
+        fontWeight = FontWeight.Normal
+    ),
+    labelLarge = TextStyle(
+        fontFamily = HabitsSans,
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
+        letterSpacing = (-0.1).sp,
+        fontWeight = FontWeight.SemiBold,
+        fontFeatureSettings = "tnum"
+    ),
+    labelSmall = TextStyle(
+        fontFamily = HabitsSans,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+        letterSpacing = 0.55.sp,
+        fontWeight = FontWeight.SemiBold,
+        fontFeatureSettings = "tnum"
     )
 )
 

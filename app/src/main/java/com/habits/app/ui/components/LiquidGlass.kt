@@ -2,12 +2,12 @@ package com.habits.app.ui.components
 
 import android.graphics.RuntimeShader
 import android.os.Build
+import android.view.WindowManager
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -15,10 +15,13 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -31,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,28 +52,34 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import com.habits.app.ui.theme.HabitsColors
 
 enum class LiquidGlassTone {
     REGULAR,
+    SURFACE,
+    ELEVATED,
     PROMINENT,
     PRIMARY,
     DANGER
 }
 
-// Apple Liquid Glass inspired AGSL shader (API 33+):
-// computes capsule/circle signed distance bezel bending, chromatic rim dispersion,
-// directional top-left key reflection, bottom-right caustic glint, and touch-origin lens glow.
+// Refined Apple Liquid Glass optical shader (API 33+):
+// Samples capsule/round-rect SDF normals to refract & gather colors from surrounding UI light
+// sources (uAmbientA / uAmbientB), adds double-bezel Fresnel rim compression, and illuminates
+// dynamically from live touch coordinates.
 private const val LIQUID_GLASS_AGSL = """
 uniform float2 uSize;
 uniform float2 uTouch;
 uniform float uPressed;
 uniform float uCornerRadius;
 uniform float4 uTintColor;
-uniform float4 uAccentColor;
+uniform float4 uAmbientA;
+uniform float4 uAmbientB;
 
 float sdRoundBox(float2 p, float2 b, float r) {
     float2 q = abs(p) - b + r;
@@ -82,91 +92,133 @@ half4 main(float2 fragCoord) {
     float r = clamp(uCornerRadius, 1.0, min(halfSize.x, halfSize.y));
     float d = sdRoundBox(p, halfSize, r);
 
-    float2 n = normalize(p + float2(0.0001, 0.0001));
-    float edgeBand = smoothstep(-r * 0.62, 0.0, d);
-    float rim = smoothstep(-4.5, -0.4, d) * (1.0 - smoothstep(0.0, 1.5, d));
+    // Analytic SDF gradient gives clean perpendicular bezel normals on pills & cards
+    float2 q = abs(p) - halfSize + r;
+    float2 sgn = float2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
+    float2 n = length(max(q, 0.0)) > 0.001
+        ? normalize(max(q, 0.0) * sgn)
+        : (q.x > q.y ? float2(sgn.x, 0.0) : float2(0.0, sgn.y));
 
-    // Simulated light bending across curved capsule surface
-    float topLeftKey = clamp(dot(n, normalize(float2(-0.55, -0.83))), 0.0, 1.0);
-    float bottomRightCaustic = clamp(dot(n, normalize(float2(0.45, 0.89))), 0.0, 1.0);
+    float bevelSpan = clamp(min(uSize.x, uSize.y) * 0.34, 14.0, 44.0);
+    float bendZone = smoothstep(-bevelSpan, 0.0, d);
+    float innerDoubleBezel = smoothstep(-5.5, -2.2, d) * (1.0 - smoothstep(-2.2, -0.5, d));
+    float outerFresnel = smoothstep(-3.0, -0.2, d);
 
-    // Chromatic dispersion micro-fringing along optical bezel
-    float cyanRim = pow(topLeftKey, 1.6) * edgeBand;
-    float magentaRim = pow(bottomRightCaustic, 2.0) * edgeBand;
+    // Light bending: gather surrounding luminance across curved edges
+    float topLeftAngle = clamp(dot(n, normalize(float2(-0.52, -0.85))), 0.0, 1.0);
+    float bottomRightAngle = clamp(dot(n, normalize(float2(0.48, 0.88))), 0.0, 1.0);
+    float sideSweep = 1.0 - abs(n.y) * 0.45;
 
-    // Interactive touch point lens illumination
+    // Chromatic rim bending from nearby canvas & UI accents
+    float3 bentLight = uAmbientA.rgb * (0.24 * topLeftAngle * bendZone + 0.10 * sideSweep * bendZone)
+                     + uAmbientB.rgb * (0.20 * bottomRightAngle * bendZone + 0.08 * sideSweep * outerFresnel);
+
+    // Specular meniscus highlight & double-bezel step
+    float specular = pow(topLeftAngle, 2.2) * bendZone * 0.24
+                   + outerFresnel * (0.14 * topLeftAngle + 0.06 * bottomRightAngle)
+                   + innerDoubleBezel * 0.07;
+
+    // Top-to-bottom natural daylight gradient inside crystal core
+    float vGrad = 1.0 - clamp(fragCoord.y / max(uSize.y, 1.0), 0.0, 1.0);
+
+    // Interactive touch point lens focus
     float distTouch = length(fragCoord - uTouch);
-    float touchGlow = exp(-distTouch / max(min(uSize.x, uSize.y) * 1.15, 24.0)) * uPressed;
+    float touchRadius = clamp(min(uSize.x, uSize.y) * 0.95, 28.0, 180.0);
+    float touchGlow = exp(-distTouch / touchRadius) * uPressed;
 
     float3 col = uTintColor.rgb;
-    col += float3(1.0, 1.0, 1.0) * (0.22 * pow(topLeftKey, 2.0) * edgeBand + 0.16 * rim * topLeftKey);
-    col += uAccentColor.rgb * (0.28 * cyanRim + 0.22 * touchGlow);
-    col += float3(0.65, 0.54, 0.98) * (0.14 * magentaRim);
-    col += float3(1.0, 1.0, 1.0) * (0.24 * touchGlow);
+    col += float3(1.0, 1.0, 1.0) * (0.045 * vGrad + specular);
+    col += bentLight;
+    col += mix(float3(1.0), uAmbientA.rgb, 0.35) * (0.28 * touchGlow);
 
-    float alpha = clamp(uTintColor.a + 0.14 * edgeBand + 0.12 * touchGlow, 0.0, 0.96);
+    float alpha = clamp(uTintColor.a + 0.11 * bendZone + 0.08 * outerFresnel + 0.12 * touchGlow, 0.0, 0.96);
     return half4(col * alpha, alpha);
 }
 """
 
 private fun toneTint(tone: LiquidGlassTone): Color = when (tone) {
-    LiquidGlassTone.REGULAR -> Color(0xFF1A2233).copy(alpha = 0.52f)
-    LiquidGlassTone.PROMINENT -> Color(0xFFF1F5F9).copy(alpha = 0.92f)
-    LiquidGlassTone.PRIMARY -> Color(0xFF0E7490).copy(alpha = 0.36f)
-    LiquidGlassTone.DANGER -> Color(0xFF991B1B).copy(alpha = 0.48f)
+    LiquidGlassTone.REGULAR -> Color(0xFF343844).copy(alpha = 0.56f)
+    LiquidGlassTone.SURFACE -> Color(0xFF282B34).copy(alpha = 0.72f)
+    LiquidGlassTone.ELEVATED -> Color(0xFF313541).copy(alpha = 0.80f)
+    LiquidGlassTone.PROMINENT -> Color(0xFFF3F5FA).copy(alpha = 0.92f)
+    LiquidGlassTone.PRIMARY -> Color(0xFF155E4E).copy(alpha = 0.50f)
+    LiquidGlassTone.DANGER -> Color(0xFF7F1D28).copy(alpha = 0.54f)
 }
 
-private fun toneAccent(tone: LiquidGlassTone): Color = when (tone) {
-    LiquidGlassTone.REGULAR -> HabitsColors.DiffractCyan
+private fun toneAmbientA(tone: LiquidGlassTone, overrideA: Color?): Color = overrideA ?: when (tone) {
+    LiquidGlassTone.REGULAR -> HabitsColors.DiffractSky
+    LiquidGlassTone.SURFACE -> HabitsColors.DiffractCyan
+    LiquidGlassTone.ELEVATED -> HabitsColors.DiffractSky
     LiquidGlassTone.PROMINENT -> HabitsColors.DiffractCyan
     LiquidGlassTone.PRIMARY -> HabitsColors.Primary
     LiquidGlassTone.DANGER -> HabitsColors.Error
 }
 
+private fun toneAmbientB(tone: LiquidGlassTone, overrideB: Color?): Color = overrideB ?: when (tone) {
+    LiquidGlassTone.REGULAR -> HabitsColors.DiffractCyan
+    LiquidGlassTone.SURFACE -> HabitsColors.DiffractMagenta
+    LiquidGlassTone.ELEVATED -> HabitsColors.Primary
+    LiquidGlassTone.PROMINENT -> HabitsColors.DiffractSky
+    LiquidGlassTone.PRIMARY -> HabitsColors.DiffractCyan
+    LiquidGlassTone.DANGER -> HabitsColors.DiffractAmber
+}
+
 internal fun toneContentColor(tone: LiquidGlassTone): Color = when (tone) {
-    LiquidGlassTone.REGULAR -> HabitsColors.OnSurface
+    LiquidGlassTone.REGULAR, LiquidGlassTone.SURFACE, LiquidGlassTone.ELEVATED -> HabitsColors.OnSurface
     LiquidGlassTone.PROMINENT -> HabitsColors.InverseOnSurface
     LiquidGlassTone.PRIMARY -> Color.White
     LiquidGlassTone.DANGER -> HabitsColors.OnErrorContainer
 }
 
-private fun toneBorderBrush(tone: LiquidGlassTone, activeBoost: Boolean): Brush {
-    val topAlpha = if (activeBoost) 0.78f else 0.46f
-    val accentColor = when (tone) {
-        LiquidGlassTone.DANGER -> HabitsColors.Error.copy(alpha = if (activeBoost) 0.85f else 0.58f)
-        LiquidGlassTone.PRIMARY -> HabitsColors.Primary.copy(alpha = if (activeBoost) 0.85f else 0.55f)
-        LiquidGlassTone.PROMINENT -> Color.White.copy(alpha = if (activeBoost) 0.95f else 0.75f)
-        LiquidGlassTone.REGULAR -> HabitsColors.DiffractCyan.copy(alpha = if (activeBoost) 0.48f else 0.24f)
+private fun toneBorderBrush(
+    tone: LiquidGlassTone,
+    activeBoost: Boolean,
+    ambientA: Color,
+    ambientB: Color
+): Brush {
+    val topAlpha = when {
+        tone == LiquidGlassTone.PROMINENT -> 0.92f
+        activeBoost -> 0.68f
+        else -> 0.34f
+    }
+    val midAlpha = if (activeBoost) 0.16f else 0.08f
+    val bottomAlpha = if (activeBoost) 0.44f else 0.24f
+    val bottomTint = when (tone) {
+        LiquidGlassTone.DANGER -> HabitsColors.Error
+        LiquidGlassTone.PRIMARY -> HabitsColors.Primary
+        else -> ambientB
     }
     return Brush.verticalGradient(
         listOf(
             Color.White.copy(alpha = topAlpha),
-            Color.White.copy(alpha = 0.10f),
-            accentColor
+            ambientA.copy(alpha = midAlpha),
+            bottomTint.copy(alpha = bottomAlpha)
         )
     )
 }
 
 /**
- * Draws Apple-style Liquid Glass optical body, bezel light bending, chromatic specular rim,
- * and touch-point lens illumination, backed by AGSL RuntimeShader on Android 13+ (API 33+)
- * with matched layered Canvas fallback on API 26-32.
+ * Applies Apple Liquid Glass optical surface, double-bezel refraction rim, and surrounding light
+ * bending. Backed by AGSL RuntimeShader on Android 13+ (API 33+) with matched Canvas fallback.
  */
 fun Modifier.liquidGlassSurface(
     shape: Shape = CircleShape,
     tone: LiquidGlassTone = LiquidGlassTone.REGULAR,
     cornerRadiusDp: Dp? = null,
     touchOffset: Offset? = null,
-    interactiveBoost: Boolean = false
+    interactiveBoost: Boolean = false,
+    ambientLeftColor: Color? = null,
+    ambientRightColor: Color? = null
 ): Modifier {
     val baseTint = toneTint(tone)
-    val accent = toneAccent(tone)
+    val ambA = toneAmbientA(tone, ambientLeftColor)
+    val ambB = toneAmbientB(tone, ambientRightColor)
 
     return this
         .clip(shape)
         .drawWithCache {
             val resolvedRadiusPx = cornerRadiusDp?.toPx() ?: (size.minDimension * 0.5f)
-            val touch = touchOffset ?: Offset(size.width * 0.3f, size.height * 0.25f)
+            val touch = touchOffset ?: Offset(size.width * 0.28f, size.height * 0.22f)
             val pressedFloat = if (interactiveBoost) 1f else 0f
 
             val shaderBrush = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -177,7 +229,8 @@ fun Modifier.liquidGlassSurface(
                         setFloatUniform("uPressed", pressedFloat)
                         setFloatUniform("uCornerRadius", resolvedRadiusPx.coerceAtLeast(1f))
                         setFloatUniform("uTintColor", baseTint.red, baseTint.green, baseTint.blue, baseTint.alpha)
-                        setFloatUniform("uAccentColor", accent.red, accent.green, accent.blue, accent.alpha)
+                        setFloatUniform("uAmbientA", ambA.red, ambA.green, ambA.blue, ambA.alpha)
+                        setFloatUniform("uAmbientB", ambB.red, ambB.green, ambB.blue, ambB.alpha)
                     }
                     ShaderBrush(shader)
                 }.getOrNull()
@@ -187,19 +240,26 @@ fun Modifier.liquidGlassSurface(
 
             val fallbackBodyBrush = Brush.verticalGradient(
                 listOf(
-                    Color.White.copy(alpha = if (tone == LiquidGlassTone.PROMINENT) 0.96f else if (interactiveBoost) 0.26f else 0.18f),
+                    Color.White.copy(alpha = if (tone == LiquidGlassTone.PROMINENT) 0.96f else if (interactiveBoost) 0.22f else 0.13f),
                     baseTint,
-                    Color.White.copy(alpha = if (tone == LiquidGlassTone.PROMINENT) 0.85f else if (interactiveBoost) 0.16f else 0.10f)
+                    ambB.copy(alpha = if (tone == LiquidGlassTone.PROMINENT) 0.06f else 0.10f)
+                )
+            )
+            val topEdgeHighlight = Brush.horizontalGradient(
+                listOf(
+                    ambA.copy(alpha = if (interactiveBoost) 0.24f else 0.12f),
+                    Color.White.copy(alpha = if (interactiveBoost) 0.20f else 0.09f),
+                    ambB.copy(alpha = if (interactiveBoost) 0.22f else 0.10f)
                 )
             )
             val touchGlowBrush = Brush.radialGradient(
                 colors = listOf(
-                    accent.copy(alpha = if (interactiveBoost) 0.34f else 0.10f),
-                    Color.White.copy(alpha = if (interactiveBoost) 0.16f else 0.04f),
+                    ambA.copy(alpha = if (interactiveBoost) 0.30f else 0.07f),
+                    Color.White.copy(alpha = if (interactiveBoost) 0.14f else 0.03f),
                     Color.Transparent
                 ),
                 center = touch,
-                radius = (size.maxDimension * 0.72f).coerceAtLeast(24f)
+                radius = (size.maxDimension * 0.68f).coerceAtLeast(24f)
             )
 
             onDrawBehind {
@@ -207,11 +267,12 @@ fun Modifier.liquidGlassSurface(
                     drawRect(brush = shaderBrush)
                 } else {
                     drawRect(brush = fallbackBodyBrush)
+                    drawRect(brush = topEdgeHighlight)
                     drawRect(brush = touchGlowBrush)
                 }
             }
         }
-        .border(1.dp, toneBorderBrush(tone, interactiveBoost), shape)
+        .border(1.dp, toneBorderBrush(tone, interactiveBoost, ambA, ambB), shape)
 }
 
 @Composable
@@ -221,7 +282,9 @@ fun Modifier.liquidGlassInteractive(
     shape: Shape = CircleShape,
     tone: LiquidGlassTone = LiquidGlassTone.REGULAR,
     cornerRadiusDp: Dp? = null,
-    pressScale: Float = 1.05f
+    pressScale: Float = 1.05f,
+    ambientLeftColor: Color? = null,
+    ambientRightColor: Color? = null
 ): Modifier {
     var pressed by remember { mutableStateOf(false) }
     var touchPoint by remember { mutableStateOf<Offset?>(null) }
@@ -244,7 +307,9 @@ fun Modifier.liquidGlassInteractive(
             tone = tone,
             cornerRadiusDp = cornerRadiusDp,
             touchOffset = touchPoint,
-            interactiveBoost = pressed && enabled
+            interactiveBoost = pressed && enabled,
+            ambientLeftColor = ambientLeftColor,
+            ambientRightColor = ambientRightColor
         )
         .pointerInput(enabled) {
             if (!enabled) return@pointerInput
@@ -270,6 +335,112 @@ fun Modifier.liquidGlassInteractive(
             indication = null,
             onClick = onClick
         )
+}
+
+/**
+ * Full-card Apple double-bezel Liquid Glass container for dashboard metrics, rules, calendars,
+ * and sheets, bending surrounding spatial accents along its curved perimeter.
+ */
+@Composable
+fun LiquidGlassCard(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 24.dp,
+    tone: LiquidGlassTone = LiquidGlassTone.SURFACE,
+    ambientLeftColor: Color? = null,
+    ambientRightColor: Color? = null,
+    content: @Composable BoxScopeContent.() -> Unit
+) {
+    val shape = RoundedCornerShape(cornerRadius)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .liquidGlassSurface(
+                shape = shape,
+                tone = tone,
+                cornerRadiusDp = cornerRadius,
+                ambientLeftColor = ambientLeftColor,
+                ambientRightColor = ambientRightColor
+            )
+    ) {
+        BoxScopeContent(this).content()
+    }
+}
+
+class BoxScopeContent(private val scope: androidx.compose.foundation.layout.BoxScope) :
+    androidx.compose.foundation.layout.BoxScope by scope
+
+/**
+ * Nested grouped glass well inside cards or dialogs for Apple Settings-like visual hierarchy.
+ */
+@Composable
+fun LiquidGlassInnerWell(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 16.dp,
+    tone: LiquidGlassTone = LiquidGlassTone.REGULAR,
+    padding: PaddingValues = PaddingValues(12.dp),
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(6.dp),
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val shape = RoundedCornerShape(cornerRadius)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .liquidGlassSurface(
+                shape = shape,
+                tone = tone,
+                cornerRadiusDp = cornerRadius
+            )
+            .padding(padding),
+        verticalArrangement = verticalArrangement,
+        content = content
+    )
+}
+
+/**
+ * Frosted Apple glass modal container with system background blur-behind (API 31+)
+ * and refractive perimeter rim.
+ */
+@Composable
+fun LiquidGlassDialogCard(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 28.dp,
+    tone: LiquidGlassTone = LiquidGlassTone.ELEVATED,
+    ambientLeftColor: Color? = HabitsColors.DiffractSky,
+    ambientRightColor: Color? = HabitsColors.Primary,
+    padding: PaddingValues = PaddingValues(20.dp),
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(12.dp),
+    content: @Composable ColumnScope.() -> Unit
+) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val view = LocalView.current
+        SideEffect {
+            val win = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+            win.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            win.attributes = win.attributes.apply {
+                blurBehindRadius = 38
+            }
+            win.setDimAmount(0.40f)
+        }
+    }
+
+    val shape = RoundedCornerShape(cornerRadius)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .liquidGlassSurface(
+                shape = shape,
+                tone = tone,
+                cornerRadiusDp = cornerRadius,
+                interactiveBoost = true,
+                ambientLeftColor = ambientLeftColor,
+                ambientRightColor = ambientRightColor
+            )
+            .padding(padding),
+        horizontalAlignment = horizontalAlignment,
+        verticalArrangement = verticalArrangement,
+        content = content
+    )
 }
 
 @Composable

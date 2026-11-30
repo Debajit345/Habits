@@ -50,8 +50,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import com.habits.app.domain.limiter.RulesRepository
+import com.habits.app.ui.components.DiffractionBackdrop
+import com.habits.app.ui.components.LiquidGlassCard
 import com.habits.app.ui.components.LiquidGlassPillButton
 import com.habits.app.ui.components.LiquidGlassTone
+import com.habits.app.ui.components.liquidGlassSurface
 import com.habits.app.ui.theme.HabitsColors
 import com.habits.app.ui.theme.HabitsTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -161,41 +164,45 @@ private fun ShieldOverlayScreen(
     )
 
     val accent = if (isTurnedOff) HabitsColors.Error else HabitsColors.Primary
-    val containerBg = if (isTurnedOff) HabitsColors.ErrorContainer.copy(alpha = 0.45f) else HabitsColors.PrimaryContainer.copy(alpha = 0.6f)
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(HabitsColors.Surface)
-            .padding(24.dp),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(HabitsColors.SurfaceContainerLow)
-                .border(1.dp, if (isTurnedOff) HabitsColors.Error else HabitsColors.Contour, RoundedCornerShape(24.dp))
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+        DiffractionBackdrop(boosted = true)
+
+        LiquidGlassCard(
+            cornerRadius = 28.dp,
+            tone = if (isTurnedOff) LiquidGlassTone.DANGER else LiquidGlassTone.ELEVATED,
+            ambientLeftColor = if (isTurnedOff) HabitsColors.Error else HabitsColors.DiffractSky,
+            ambientRightColor = if (isTurnedOff) HabitsColors.DiffractAmber else HabitsColors.Primary,
+            modifier = Modifier.padding(24.dp)
         ) {
-            Box(
+            Column(
                 modifier = Modifier
-                    .size(96.dp)
-                    .scale(if (isFriction) pulse else 1f)
-                    .clip(CircleShape)
-                    .background(containerBg)
-                    .border(1.dp, accent, CircleShape),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                Icon(
-                    imageVector = if (isFriction) Icons.Rounded.Spa else Icons.Rounded.Lock,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(40.dp)
-                )
-            }
+                Box(
+                    modifier = Modifier
+                        .size(96.dp)
+                        .scale(if (isFriction) pulse else 1f)
+                        .liquidGlassSurface(
+                            shape = CircleShape,
+                            tone = if (isTurnedOff) LiquidGlassTone.DANGER else LiquidGlassTone.PRIMARY,
+                            interactiveBoost = true
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isFriction) Icons.Rounded.Spa else Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
@@ -224,18 +231,19 @@ private fun ShieldOverlayScreen(
                 Text("Stay Focused (Recommended)", fontWeight = FontWeight.SemiBold)
             }
 
-            if (!isTurnedOff) {
-                LiquidGlassPillButton(
-                    onClick = onOpenFiveMin,
-                    enabled = countdown == 0,
-                    tone = LiquidGlassTone.REGULAR,
-                    minHeight = 48.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = if (countdown > 0) "Wait ${countdown}s..." else "Open $appName for 5m",
-                        color = HabitsColors.OnSurfaceVariant
-                    )
+                if (!isTurnedOff) {
+                    LiquidGlassPillButton(
+                        onClick = onOpenFiveMin,
+                        enabled = countdown == 0,
+                        tone = LiquidGlassTone.REGULAR,
+                        minHeight = 48.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (countdown > 0) "Wait ${countdown}s..." else "Open $appName for 5m",
+                            color = HabitsColors.OnSurfaceVariant
+                        )
+                    }
                 }
             }
         }

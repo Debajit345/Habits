@@ -1,7 +1,7 @@
 # Habits — Android Screen Time Monitor & Focus Blocker
 
 <p align="center">
-  <strong>Dual-tone obsidian &amp; Liquid Glass screen-time tracker, notification blocker, and app limiter for Android.</strong>
+  <strong>Apple-inspired Graphite Grey &amp; Liquid Glass screen-time tracker, notification blocker, and app limiter for Android.</strong>
 </p>
 
 Habits (`com.habits.app`) is an on-device digital wellbeing and focus shield built with **Kotlin**, **Jetpack Compose**, **Room**, **Hilt**, **WorkManager**, and a **C++20 Android NDK native engine** (`libhabits_core.so`). It helps you monitor screen time accurately, pause notifications across your device during Deep Work, and lock distracting apps using customizable daily limits, breathing friction, schedules, or strict 24/7 blocking.
@@ -68,22 +68,22 @@ app/src/main/
 │   ├── receiver/                    # BootCompletedReceiver
 │   ├── service/                     # HabitsShieldService, HabitsNotificationListenerService
 │   ├── ui/
-│   │   ├── components/              # LiquidGlass shaders/buttons/crosses, HabitsHeader, HabitsBottomDock, Modals
+│   │   ├── components/              # LiquidGlass cards/wells/dialogs/buttons/shaders, HabitsHeader, HabitsBottomDock, Modals
 │   │   ├── overlay/                 # ShieldOverlayActivity (lock & breathing friction screen)
 │   │   ├── screens/                 # UsageDashboardScreen, LimitsFocusScreen, UsageCalendarScreen
-│   │   ├── theme/                   # Obsidian & contour design tokens
+│   │   ├── theme/                   # Graphite Grey Apple palette & HabitsSans tabular typography
 │   │   └── viewmodel/               # HabitsViewModel state holder
 │   ├── util/                        # PermissionHelper (3 required permissions verified on startup)
 │   └── worker/                      # SnapshotWorker (periodic daily snapshots)
-└── res/                             # Adaptive icon, strings, themes
+└── res/                             # Adaptive icon, bundled habits_sans.ttf, XML paths, strings, themes
 ```
 
 ---
 
 ## Installation & Permissions
 
-1. Download **`Habits-v1.0.4-release.apk`** from [GitHub Releases](../../releases) (or from [`releases/Habits-v1.0.4-release.apk`](releases/Habits-v1.0.4-release.apk)).
-   - SHA-256: `accb8c744fa79afca49d9851f2ac9847b11a3958c05abc58bc82f0c865e21f40`
+1. Download **`Habits-v1.1.0-release.apk`** from [GitHub Releases](../../releases) (or from [`releases/Habits-v1.1.0-release.apk`](releases/Habits-v1.1.0-release.apk)).
+   - SHA-256: `cb979fddffb08c6b46472908c961c5b10a6cd351b042637caa7110771e4217de`
 2. Install the APK on **Android 8.0+ (API 26+)**.
 3. On first launch, **Habits** automatically opens the setup dialog and verifies all **3 required** permissions before starting (no Accessibility Service or Battery exemption required, ensuring full compatibility with **Paytm**, PhonePe, Google Pay, and banking apps):
    - **Usage Access (Required)** — reads app foreground events & pickup counts (`PACKAGE_USAGE_STATS`)

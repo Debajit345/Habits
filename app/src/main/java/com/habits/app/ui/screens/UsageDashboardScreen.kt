@@ -40,8 +40,6 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -79,7 +77,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,13 +92,13 @@ import com.habits.app.domain.usage.TrackedAppItem
 import com.habits.app.ui.components.AppDetailModal
 import com.habits.app.ui.components.CardDiffractionGlow
 import com.habits.app.ui.components.DailyGoalModal
+import com.habits.app.ui.components.LiquidGlassCard
 import com.habits.app.ui.components.LiquidGlassPillButton
 import com.habits.app.ui.components.LiquidGlassTone
 import com.habits.app.ui.components.LiquidSegmentedTabs
 import com.habits.app.ui.components.liquidGlassInteractive
+import com.habits.app.ui.components.liquidGlassSurface
 import com.habits.app.ui.components.formatHrsMins
-import com.habits.app.ui.components.glassBorderBrush
-import com.habits.app.ui.components.liquidStretchPress
 import com.habits.app.ui.theme.HabitsColors
 import com.habits.app.ui.viewmodel.HabitsUiState
 import java.time.LocalDate
@@ -155,39 +152,43 @@ fun UsageDashboardScreen(
         )
 
         // 2. Analytics Card (Hourly | 7 Days | Attempts)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(HabitsColors.SurfaceContainerLow)
-                .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(24.dp))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+        LiquidGlassCard(
+            cornerRadius = 24.dp,
+            tone = LiquidGlassTone.SURFACE,
+            ambientLeftColor = HabitsColors.DiffractSky,
+            ambientRightColor = HabitsColors.Primary
         ) {
-            LiquidSegmentedTabs(
-                tabs = listOf("Hourly", "7 Days", "Attempts"),
-                selectedIndex = chartTab,
-                onSelect = { chartTab = it }
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                LiquidSegmentedTabs(
+                    tabs = listOf("Hourly", "7 Days", "Attempts"),
+                    selectedIndex = chartTab,
+                    onSelect = { chartTab = it }
+                )
 
-            AnimatedContent(
-                targetState = chartTab,
-                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(150)) },
-                label = "chartPanel"
-            ) { idx ->
-                when (idx) {
-                    0 -> HourlyChartPanel(
-                        slots = dashboard?.hourlySlots.orEmpty(),
-                        peakText = dashboard?.peakSlotText ?: "Peak · --"
-                    )
-                    1 -> WeeklyChartPanel(
-                        days = dashboard?.weeklyDays.orEmpty(),
-                        avgMinutes = dashboard?.weeklyAvgMinutes ?: 0
-                    )
-                    else -> AttemptsTrendPanel(
-                        weeklyDays = dashboard?.weeklyDays.orEmpty(),
-                        totalSaved = totalSaved
-                    )
+                AnimatedContent(
+                    targetState = chartTab,
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(150)) },
+                    label = "chartPanel"
+                ) { idx ->
+                    when (idx) {
+                        0 -> HourlyChartPanel(
+                            slots = dashboard?.hourlySlots.orEmpty(),
+                            peakText = dashboard?.peakSlotText ?: "Peak · --"
+                        )
+                        1 -> WeeklyChartPanel(
+                            days = dashboard?.weeklyDays.orEmpty(),
+                            avgMinutes = dashboard?.weeklyAvgMinutes ?: 0
+                        )
+                        else -> AttemptsTrendPanel(
+                            weeklyDays = dashboard?.weeklyDays.orEmpty(),
+                            totalSaved = totalSaved
+                        )
+                    }
                 }
             }
         }
@@ -201,51 +202,52 @@ fun UsageDashboardScreen(
             val windTime = "%02d:%02d".format(startMin / 60, startMin % 60)
             val lockedAppsCount = uiState.rules.count { it.isEnabled && it.method != EnforcementMethod.TURN_OFF }.coerceAtLeast(1)
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(HabitsColors.SurfaceContainerLow)
-                    .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(20.dp))
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            LiquidGlassCard(
+                cornerRadius = 20.dp,
+                tone = LiquidGlassTone.SURFACE,
+                ambientLeftColor = HabitsColors.Primary,
+                ambientRightColor = HabitsColors.DiffractSky
             ) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(HabitsColors.PrimaryContainer.copy(alpha = 0.7f))
-                        .border(1.dp, HabitsColors.Primary.copy(alpha = 0.6f), CircleShape),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Bedtime,
-                        contentDescription = null,
-                        tint = HabitsColors.Primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = windDownSchedule?.name ?: "Evening Wind-Down",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = HabitsColors.OnSurface
-                    )
-                    Text(
-                        text = "Starts at $windTime · $lockedAppsCount apps auto-lock.",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        color = HabitsColors.OnSurfaceVariant
-                    )
-                }
-                LiquidGlassPillButton(
-                    onClick = onDismissInsight,
-                    tone = LiquidGlassTone.REGULAR,
-                    minHeight = 34.dp,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                ) {
-                    Text("Got it", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .liquidGlassSurface(shape = CircleShape, tone = LiquidGlassTone.PRIMARY),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Bedtime,
+                            contentDescription = null,
+                            tint = HabitsColors.Primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = windDownSchedule?.name ?: "Evening Wind-Down",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = HabitsColors.OnSurface
+                        )
+                        Text(
+                            text = "Starts at $windTime · $lockedAppsCount apps auto-lock.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = HabitsColors.OnSurfaceVariant
+                        )
+                    }
+                    LiquidGlassPillButton(
+                        onClick = onDismissInsight,
+                        tone = LiquidGlassTone.REGULAR,
+                        minHeight = 34.dp,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Text("Got it", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    }
                 }
             }
         }
@@ -293,10 +295,13 @@ fun UsageDashboardScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(HabitsColors.SurfaceContainerLow)
-                        .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(20.dp))
-                        .clickable(onClick = onNavigateToLimits)
+                        .liquidGlassInteractive(
+                            onClick = onNavigateToLimits,
+                            shape = RoundedCornerShape(20.dp),
+                            cornerRadiusDp = 20.dp,
+                            tone = LiquidGlassTone.SURFACE,
+                            pressScale = 1.02f
+                        )
                         .padding(20.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -369,11 +374,15 @@ private fun HeroScreenTimeCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidStretchPress()
-            .clip(RoundedCornerShape(24.dp))
-            .background(HabitsColors.SurfaceContainerLow)
-            .border(1.dp, glassBorderBrush(highlighted = true), RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick)
+            .liquidGlassInteractive(
+                onClick = onClick,
+                shape = RoundedCornerShape(26.dp),
+                cornerRadiusDp = 26.dp,
+                tone = LiquidGlassTone.SURFACE,
+                pressScale = 1.015f,
+                ambientLeftColor = HabitsColors.DiffractCyan,
+                ambientRightColor = HabitsColors.Primary
+            )
     ) {
         CardDiffractionGlow(
             boosted = diffractionBoost,
@@ -391,8 +400,7 @@ private fun HeroScreenTimeCard(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = dateLabel,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = HabitsColors.OnSurfaceVariant
                     )
                     Text(
@@ -406,35 +414,27 @@ private fun HeroScreenTimeCard(
                     ) {
                         Box(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(
-                                    if (deltaPositive) HabitsColors.PrimaryContainer.copy(alpha = 0.65f)
-                                    else HabitsColors.ErrorContainer.copy(alpha = 0.65f)
-                                )
-                                .border(
-                                    1.dp,
-                                    if (deltaPositive) HabitsColors.Primary.copy(alpha = 0.7f) else HabitsColors.Error.copy(alpha = 0.7f),
-                                    CircleShape
+                                .liquidGlassSurface(
+                                    shape = CircleShape,
+                                    tone = if (deltaPositive) LiquidGlassTone.PRIMARY else LiquidGlassTone.DANGER
                                 )
                                 .padding(horizontal = 10.dp, vertical = 3.dp)
                         ) {
                             Text(
                                 text = deltaText,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.labelSmall,
                                 color = if (deltaPositive) HabitsColors.Primary else HabitsColors.Error
                             )
                         }
                         Text(
                             text = "${savedCount}× saved",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.labelSmall,
                             color = HabitsColors.Primary
                         )
                     }
                 }
 
-                // Dribbble-style Focus Budget Ring
+                // Apple-style Focus Budget Ring
                 val pct = (ratio * 100f).toInt().coerceIn(0, 999)
                 Box(
                     modifier = Modifier.size(68.dp),
@@ -463,15 +463,12 @@ private fun HeroScreenTimeCard(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "$pct%",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
                             color = HabitsColors.OnSurface
                         )
                         Text(
                             text = "goal",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 9.sp,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                             color = HabitsColors.OnSurfaceVariant
                         )
                     }
@@ -485,14 +482,12 @@ private fun HeroScreenTimeCard(
                 ) {
                     Text(
                         text = "Goal ${formatHrsMins(goalMinutes)}",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = HabitsColors.OnSurface
                     )
                     Text(
                         text = "Tap to adjust",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = HabitsColors.OnSurfaceVariant
                     )
                 }
@@ -528,15 +523,13 @@ private fun HeroScreenTimeCard(
                 ) {
                     Text(
                         text = "$pickups pickups",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = HabitsColors.OnSurfaceVariant
                     )
                     Text(
                         text = if (remaining >= 0) "${formatHrsMins(remaining)} remaining today"
                         else "${formatHrsMins(-remaining)} over goal",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = if (remaining >= 0) HabitsColors.Primary else HabitsColors.Error
                     )
                 }
@@ -569,14 +562,12 @@ private fun HourlyChartPanel(
         ) {
             Text(
                 text = "Hold bar to inspect apps",
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
                 color = HabitsColors.OnSurfaceVariant
             )
             Text(
                 text = readoutSlot?.let { "${it.slotLabel} · ${it.minutes}m (${it.topAppName})" } ?: peakText,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
                 color = HabitsColors.Primary
             )
         }
@@ -654,8 +645,7 @@ private fun HourlyChartPanel(
             displaySlots.forEach { slot ->
                 Text(
                     text = slot.slotLabel,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = HabitsColors.OnSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
@@ -689,15 +679,13 @@ private fun WeeklyChartPanel(
         ) {
             Text(
                 text = "Hold day to inspect apps",
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
                 color = HabitsColors.OnSurfaceVariant
             )
             Text(
                 text = readoutDay?.let { "${it.fullDate} · ${formatHrsMins(it.minutes)}" }
                     ?: "Avg ${formatHrsMins(avgMinutes)}/day",
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
                 color = HabitsColors.Primary
             )
         }
@@ -773,8 +761,7 @@ private fun WeeklyChartPanel(
             displayDays.forEach { day ->
                 Text(
                     text = day.shortDay,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelSmall,
                     color = HabitsColors.OnSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
@@ -886,19 +873,20 @@ private fun FloatingBarHoldTooltip(
 ) {
     Column(
         modifier = modifier
-            .width(176.dp)
-            .shadow(16.dp, RoundedCornerShape(16.dp))
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF10131C))
-            .border(1.dp, glassBorderBrush(highlighted = true), RoundedCornerShape(16.dp))
+            .width(178.dp)
+            .shadow(18.dp, RoundedCornerShape(18.dp))
+            .liquidGlassSurface(
+                shape = RoundedCornerShape(18.dp),
+                tone = LiquidGlassTone.ELEVATED,
+                cornerRadiusDp = 18.dp,
+                interactiveBoost = true
+            )
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
             text = title,
-            fontFamily = FontFamily.Monospace,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             color = HabitsColors.Primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -907,8 +895,7 @@ private fun FloatingBarHoldTooltip(
         if (apps.isEmpty()) {
             Text(
                 text = "No app sessions logged",
-                fontFamily = FontFamily.Monospace,
-                fontSize = 10.sp,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                 color = HabitsColors.OnSurfaceVariant
             )
         } else {
@@ -928,8 +915,7 @@ private fun FloatingBarHoldTooltip(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "${app.minutes}m",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = HabitsColors.Primary
                     )
                 }
@@ -965,22 +951,18 @@ private fun AttemptsTrendPanel(
         ) {
             Box(
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .background(HabitsColors.PrimaryContainer.copy(alpha = 0.65f))
-                    .border(1.dp, HabitsColors.Primary.copy(alpha = 0.7f), CircleShape)
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                    .liquidGlassSurface(shape = CircleShape, tone = LiquidGlassTone.PRIMARY)
+                    .padding(horizontal = 9.dp, vertical = 3.dp)
             ) {
                 Text(
                     text = "${totalSaved}× saved today",
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelSmall,
                     color = HabitsColors.Primary
                 )
             }
             Text(
                 text = selected?.let { "${it.first}: ${it.second}× attempts" } ?: "Tap a node",
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
                 color = HabitsColors.OnSurface
             )
         }
@@ -989,9 +971,11 @@ private fun AttemptsTrendPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(132.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(HabitsColors.SurfaceContainer)
-                .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(16.dp))
+                .liquidGlassSurface(
+                    shape = RoundedCornerShape(16.dp),
+                    tone = LiquidGlassTone.REGULAR,
+                    cornerRadiusDp = 16.dp
+                )
                 .padding(horizontal = 16.dp, vertical = 18.dp)
                 .pointerInput(points) {
                     awaitEachGesture {
@@ -1045,8 +1029,7 @@ private fun AttemptsTrendPanel(
             points.forEach { (label, _) ->
                 Text(
                     text = label,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = HabitsColors.OnSurfaceVariant
                 )
             }
@@ -1064,14 +1047,15 @@ private fun TrackedAppCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidStretchPress()
-            .clip(RoundedCornerShape(20.dp))
-            .background(HabitsColors.SurfaceContainerLow)
-            .then(
-                if (app.isTurnedOff) Modifier.border(1.dp, HabitsColors.Error.copy(alpha = 0.7f), RoundedCornerShape(20.dp))
-                else Modifier.border(1.dp, glassBorderBrush(highlighted = false), RoundedCornerShape(20.dp))
+            .liquidGlassInteractive(
+                onClick = onClick,
+                shape = RoundedCornerShape(20.dp),
+                cornerRadiusDp = 20.dp,
+                tone = if (app.isTurnedOff) LiquidGlassTone.DANGER else LiquidGlassTone.SURFACE,
+                pressScale = 1.015f,
+                ambientLeftColor = if (app.isTurnedOff) HabitsColors.Error else HabitsColors.DiffractSky,
+                ambientRightColor = if (app.isTurnedOff) HabitsColors.DiffractAmber else HabitsColors.Primary
             )
-            .clickable(onClick = onClick)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -1092,8 +1076,7 @@ private fun TrackedAppCard(
                 )
                 Text(
                     text = "${app.usedMinutesToday}m / ${app.limitMinutes}m · ${app.methodLabel}",
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelSmall,
                     color = if (app.isTurnedOff) HabitsColors.Error else HabitsColors.OnSurfaceVariant
                 )
             }
@@ -1101,14 +1084,12 @@ private fun TrackedAppCard(
             if (app.preventedCount > 0) {
                 Box(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(HabitsColors.PrimaryContainer.copy(alpha = 0.55f))
+                        .liquidGlassSurface(shape = CircleShape, tone = LiquidGlassTone.PRIMARY)
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = "${app.preventedCount}× saved",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 10.sp,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         color = HabitsColors.Primary
                     )
                 }
@@ -1165,9 +1146,11 @@ internal fun AppIconBadge(
     Box(
         modifier = Modifier
             .size(size)
-            .clip(RoundedCornerShape(12.dp))
-            .background(HabitsColors.SurfaceContainerHigh)
-            .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(12.dp)),
+            .liquidGlassSurface(
+                shape = RoundedCornerShape(12.dp),
+                tone = LiquidGlassTone.REGULAR,
+                cornerRadiusDp = 12.dp
+            ),
         contentAlignment = Alignment.Center
     ) {
         val iconBmp = bitmap

@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -39,17 +40,18 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.habits.app.domain.usage.CalendarDayRecord
 import com.habits.app.ui.components.CardDiffractionGlow
+import com.habits.app.ui.components.LiquidGlassCard
 import com.habits.app.ui.components.LiquidGlassIconButton
+import com.habits.app.ui.components.LiquidGlassInnerWell
 import com.habits.app.ui.components.LiquidGlassTone
 import com.habits.app.ui.components.formatHrsMins
-import com.habits.app.ui.components.glassBorderBrush
+import com.habits.app.ui.components.liquidGlassSurface
 import com.habits.app.ui.theme.HabitsColors
 import com.habits.app.ui.viewmodel.HabitsUiState
 import java.time.Instant
@@ -104,12 +106,12 @@ fun UsageCalendarScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // 1. Compact 2-Column Heatmap Card
-        Box(
+        LiquidGlassCard(
+            cornerRadius = 24.dp,
+            tone = LiquidGlassTone.SURFACE,
+            ambientLeftColor = HabitsColors.Primary,
+            ambientRightColor = HabitsColors.DiffractSky,
             modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(HabitsColors.SurfaceContainerLow)
-                .border(1.dp, glassBorderBrush(highlighted = true), RoundedCornerShape(24.dp))
                 .pointerInput(uiState.calendarMonth) {
                     detectHorizontalDragGestures(
                         onDragEnd = {
@@ -143,8 +145,7 @@ fun UsageCalendarScreen(
                         )
                         Text(
                             text = "${loggedDays.size}d logged · ${if (preventedFilterMode) "Preventions" else "Screen Time"}",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.labelSmall,
                             color = HabitsColors.Primary
                         )
                     }
@@ -170,8 +171,7 @@ fun UsageCalendarScreen(
                             weekHeaders.forEach { d ->
                                 Text(
                                     text = d,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 10.sp,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     color = HabitsColors.OnSurfaceVariant,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.weight(1f)
@@ -251,7 +251,7 @@ fun UsageCalendarScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text("Less", fontFamily = FontFamily.Monospace, fontSize = 9.sp, color = HabitsColors.OnSurfaceVariant)
+                                Text("Less", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = HabitsColors.OnSurfaceVariant)
                                 (0..4).forEach { lvl ->
                                     Box(
                                         modifier = Modifier
@@ -260,12 +260,11 @@ fun UsageCalendarScreen(
                                             .background(calendarColorForLevel(lvl))
                                     )
                                 }
-                                Text("More", fontFamily = FontFamily.Monospace, fontSize = 9.sp, color = HabitsColors.OnSurfaceVariant)
+                                Text("More", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = HabitsColors.OnSurfaceVariant)
                             }
                             Text(
                                 text = "Slide left / right",
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 10.sp,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = HabitsColors.Outline
                             )
                         }
@@ -278,50 +277,45 @@ fun UsageCalendarScreen(
         selectedDay?.let { day ->
             val dateObj = LocalDate.ofEpochDay(day.epochDay)
             val dateTitle = dateObj.format(DateTimeFormatter.ofPattern("MMM dd", Locale.US)).uppercase(Locale.US)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(HabitsColors.SurfaceContainerLow)
-                    .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(20.dp))
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = if (day.isToday) "$dateTitle · TODAY" else dateTitle,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        color = HabitsColors.Primary
-                    )
-                    Text(
-                        text = "${formatHrsMins(day.totalMinutes)} · ${day.preventedCount}× saved",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = HabitsColors.OnSurface
-                    )
-                    Text(
-                        text = day.topAppText,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        color = HabitsColors.OnSurfaceVariant
-                    )
-                }
-
-                Box(
+            LiquidGlassCard(cornerRadius = 20.dp, tone = LiquidGlassTone.SURFACE) {
+                Row(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(HabitsColors.PrimaryContainer.copy(alpha = 0.65f))
-                        .border(1.dp, HabitsColors.Primary, CircleShape),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Verified,
-                        contentDescription = null,
-                        tint = HabitsColors.Primary,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = if (day.isToday) "$dateTitle · TODAY" else dateTitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = HabitsColors.Primary
+                        )
+                        Text(
+                            text = "${formatHrsMins(day.totalMinutes)} · ${day.preventedCount}× saved",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = HabitsColors.OnSurface
+                        )
+                        Text(
+                            text = day.topAppText,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                            color = HabitsColors.OnSurfaceVariant
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .liquidGlassSurface(shape = CircleShape, tone = LiquidGlassTone.PRIMARY, interactiveBoost = true),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Verified,
+                            contentDescription = null,
+                            tint = HabitsColors.Primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -339,37 +333,41 @@ fun UsageCalendarScreen(
             "${annualHoursSaved}h"
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(HabitsColors.SurfaceContainerLow)
-                .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(24.dp))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        LiquidGlassCard(
+            cornerRadius = 24.dp,
+            tone = LiquidGlassTone.SURFACE,
+            ambientLeftColor = HabitsColors.DiffractCyan,
+            ambientRightColor = HabitsColors.Primary
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Annual Prediction", style = MaterialTheme.typography.titleMedium, color = HabitsColors.OnSurface)
-                Text("365 days", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.OnSurfaceVariant)
-            }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Annual Prediction", style = MaterialTheme.typography.titleMedium, color = HabitsColors.OnSurface)
+                    Text("365 days", style = MaterialTheme.typography.labelSmall, color = HabitsColors.OnSurfaceVariant)
+                }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PredictionTile(
-                    label = "Preventions",
-                    value = "%,d×".format(Locale.US, annualSaved),
-                    accentColor = HabitsColors.Primary,
-                    modifier = Modifier.weight(1f)
-                )
-                PredictionTile(
-                    label = "Time saved",
-                    value = annualWeeksText,
-                    accentColor = HabitsColors.DiffractCyan,
-                    modifier = Modifier.weight(1f)
-                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PredictionTile(
+                        label = "Preventions",
+                        value = "%,d×".format(Locale.US, annualSaved),
+                        accentColor = HabitsColors.Primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PredictionTile(
+                        label = "Time saved",
+                        value = annualWeeksText,
+                        accentColor = HabitsColors.DiffractCyan,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
     }
@@ -392,16 +390,12 @@ private fun CircleStepButton(
 
 @Composable
 private fun CompactStatBlock(label: String, value: String, valueColor: Color) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(HabitsColors.SurfaceContainer)
-            .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(14.dp))
-            .padding(10.dp),
+    LiquidGlassInnerWell(
+        cornerRadius = 14.dp,
+        padding = PaddingValues(10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text(label, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = HabitsColors.OnSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = HabitsColors.OnSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleMedium, color = valueColor)
     }
 }
@@ -413,15 +407,13 @@ private fun PredictionTile(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(HabitsColors.SurfaceContainer)
-            .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(16.dp))
-            .padding(14.dp),
+    LiquidGlassInnerWell(
+        modifier = modifier,
+        cornerRadius = 16.dp,
+        padding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(label, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.OnSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = HabitsColors.OnSurfaceVariant)
         Text(value, style = MaterialTheme.typography.headlineLarge, color = accentColor)
     }
 }

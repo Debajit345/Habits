@@ -66,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -86,7 +87,6 @@ import kotlin.math.sign
 import kotlin.math.sin
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -95,8 +95,9 @@ import com.habits.app.ui.theme.HabitsColors
 
 fun glassBorderBrush(highlighted: Boolean = false): Brush = Brush.verticalGradient(
     colors = listOf(
-        Color.White.copy(alpha = if (highlighted) 0.30f else 0.14f),
-        HabitsColors.ContourMuted.copy(alpha = if (highlighted) 0.68f else 0.45f)
+        Color.White.copy(alpha = if (highlighted) 0.42f else 0.24f),
+        Color.White.copy(alpha = 0.08f),
+        HabitsColors.ContourMuted
     )
 )
 
@@ -105,27 +106,50 @@ fun DiffractionBackdrop(
     boosted: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val alphaScale = if (boosted) 1.3f else 0.85f
+    val alphaScale = if (boosted) 1.35f else 0.95f
     Canvas(
         modifier = modifier
             .fillMaxSize()
-            .background(HabitsColors.Surface)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        HabitsColors.SurfaceCanvasTop,
+                        HabitsColors.Surface,
+                        HabitsColors.SurfaceCanvasBottom
+                    )
+                )
+            )
             .clipToBounds()
     ) {
         val w = size.width
         val h = size.height
+        // Multi-directional spatial ambient light sources over neutral grey for surrounding glass refraction
         drawRect(
             brush = Brush.radialGradient(
-                listOf(HabitsColors.DiffractCyan.copy(alpha = 0.09f * alphaScale), Color.Transparent),
-                center = Offset(w * 0.18f, h * 0.04f),
+                listOf(HabitsColors.DiffractSky.copy(alpha = 0.14f * alphaScale), Color.Transparent),
+                center = Offset(w * 0.14f, h * 0.08f),
                 radius = w * 0.95f
             )
         )
         drawRect(
             brush = Brush.radialGradient(
-                listOf(HabitsColors.Primary.copy(alpha = 0.07f * alphaScale), Color.Transparent),
-                center = Offset(w * 0.82f, h * 0.06f),
-                radius = w * 0.90f
+                listOf(HabitsColors.Primary.copy(alpha = 0.11f * alphaScale), Color.Transparent),
+                center = Offset(w * 0.86f, h * 0.14f),
+                radius = w * 0.88f
+            )
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                listOf(HabitsColors.DiffractMagenta.copy(alpha = 0.07f * alphaScale), Color.Transparent),
+                center = Offset(w * 0.20f, h * 0.62f),
+                radius = w * 0.85f
+            )
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                listOf(HabitsColors.DiffractAmber.copy(alpha = 0.06f * alphaScale), Color.Transparent),
+                center = Offset(w * 0.84f, h * 0.86f),
+                radius = w * 0.80f
             )
         )
     }
@@ -215,10 +239,18 @@ fun HabitsHeader(
     onRightAction: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(HabitsColors.Surface)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            HabitsColors.Surface.copy(alpha = 0.86f),
+                            HabitsColors.Surface.copy(alpha = 0.62f),
+                            Color.Transparent
+                        )
+                    )
+                )
         ) {
             Row(
                 modifier = Modifier
@@ -228,94 +260,75 @@ fun HabitsHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-        Row(
-            modifier = Modifier
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onOpenPermissions
-                )
-                .padding(end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            HabitsWordmark()
-            Box(
-                modifier = Modifier
-                    .liquidGlassInteractive(
-                        onClick = onOpenPermissions,
-                        shape = CircleShape,
-                        tone = if (grantedPermCount == 3) LiquidGlassTone.REGULAR else LiquidGlassTone.PRIMARY,
-                        pressScale = 1.08f
-                    )
-                    .padding(horizontal = 9.dp, vertical = 3.dp)
-            ) {
-                Text(
-                    text = "$grantedPermCount/3",
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = HabitsColors.Primary
-                )
-            }
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .liquidGlassInteractive(
-                        onClick = onToggleShield,
-                        shape = CircleShape,
-                        tone = if (shieldOn) LiquidGlassTone.REGULAR else LiquidGlassTone.DANGER,
-                        pressScale = 1.05f
-                    )
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(if (shieldOn) HabitsColors.Primary else HabitsColors.Error)
-                )
-                Text(
-                    text = if (shieldOn) "Shield On" else "Shield Off",
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    color = if (shieldOn) HabitsColors.OnSurface else HabitsColors.OnErrorContainer
-                )
-            }
-
-            LiquidGlassIconButton(
-                icon = rightActionIcon,
-                contentDescription = rightActionDescription,
-                onClick = onRightAction,
-                size = 36.dp,
-                iconSize = 18.dp,
-                tone = LiquidGlassTone.REGULAR
-            )
-        }
-        }
-        }
-        // Symmetrical fade-out skirt mirroring the bottom dock scrim
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(24.dp)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            HabitsColors.Surface,
-                            HabitsColors.Surface.copy(alpha = 0.72f),
-                            Color.Transparent
+                        .liquidGlassInteractive(
+                            onClick = onOpenPermissions,
+                            shape = CircleShape,
+                            tone = LiquidGlassTone.REGULAR,
+                            pressScale = 1.035f
                         )
+                        .padding(start = 14.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HabitsWordmark()
+                    Box(
+                        modifier = Modifier
+                            .liquidGlassSurface(
+                                shape = CircleShape,
+                                tone = if (grantedPermCount == 3) LiquidGlassTone.PRIMARY else LiquidGlassTone.PROMINENT
+                            )
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "$grantedPermCount/3",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (grantedPermCount == 3) Color.White else HabitsColors.InverseOnSurface
+                        )
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .liquidGlassInteractive(
+                                onClick = onToggleShield,
+                                shape = CircleShape,
+                                tone = if (shieldOn) LiquidGlassTone.REGULAR else LiquidGlassTone.DANGER,
+                                pressScale = 1.05f
+                            )
+                            .padding(horizontal = 13.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(if (shieldOn) HabitsColors.Primary else HabitsColors.Error)
+                        )
+                        Text(
+                            text = if (shieldOn) "Shield On" else "Shield Off",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (shieldOn) HabitsColors.OnSurface else HabitsColors.OnErrorContainer
+                        )
+                    }
+
+                    LiquidGlassIconButton(
+                        icon = rightActionIcon,
+                        contentDescription = rightActionDescription,
+                        onClick = onRightAction,
+                        size = 38.dp,
+                        iconSize = 18.dp,
+                        tone = LiquidGlassTone.REGULAR
                     )
-                )
-        )
+                }
+            }
+        }
     }
 }
 
@@ -330,9 +343,12 @@ fun ShieldOffBanner(visible: Boolean) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 6.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(HabitsColors.ErrorContainer)
-                .border(1.dp, HabitsColors.Error, RoundedCornerShape(16.dp))
+                .liquidGlassSurface(
+                    shape = RoundedCornerShape(18.dp),
+                    tone = LiquidGlassTone.DANGER,
+                    cornerRadiusDp = 18.dp,
+                    interactiveBoost = true
+                )
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -345,8 +361,7 @@ fun ShieldOffBanner(visible: Boolean) {
             )
             Text(
                 text = "Shield Off — All app limits & focus features paused",
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
                 color = HabitsColors.OnErrorContainer
             )
         }
@@ -376,8 +391,7 @@ fun LiquidSegmentedTabs(
         selectedIndex = selectedIndex,
         onSelect = onSelect,
         barHeight = 44.dp,
-        trackBackground = Color(0xFF10131C).copy(alpha = 0.92f),
-        trackBorder = glassBorderBrush(highlighted = false),
+        trackTone = LiquidGlassTone.SURFACE,
         modifier = modifier
     ) { idx, activeFraction ->
         val proximity = (1f - abs(activeFraction - idx)).coerceIn(0f, 1f)
@@ -401,8 +415,7 @@ private fun LiquidGlassSwitcherTrack(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     barHeight: androidx.compose.ui.unit.Dp,
-    trackBackground: Color,
-    trackBorder: Brush,
+    trackTone: LiquidGlassTone,
     modifier: Modifier = Modifier,
     itemContent: @Composable androidx.compose.foundation.layout.RowScope.(index: Int, activeFraction: Float) -> Unit
 ) {
@@ -443,13 +456,28 @@ private fun LiquidGlassSwitcherTrack(
 
     val density = LocalDensity.current
     val touchSlop = LocalViewConfiguration.current.touchSlop
-    // Note: intentionally NO .clip(CircleShape) on outer track so the Liquid Glass lens blooms beyond the bar!
+    // Outer track uses frosted Liquid Glass so surrounding elements subtly illuminate the bar
+    // while keeping the box unclipped so the active optical lens blooms symmetrically beyond it.
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(barHeight)
-            .background(trackBackground, CircleShape)
-            .border(1.dp, trackBorder, CircleShape)
+            .drawWithCache {
+                val r = size.height * 0.5f
+                val bgBrush = Brush.verticalGradient(
+                    listOf(
+                        HabitsColors.SurfaceContainerHigh.copy(alpha = 0.78f),
+                        HabitsColors.SurfaceContainerLow.copy(alpha = if (trackTone == LiquidGlassTone.ELEVATED) 0.84f else 0.72f)
+                    )
+                )
+                onDrawBehind {
+                    drawRoundRect(
+                        brush = bgBrush,
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r)
+                    )
+                }
+            }
+            .border(1.dp, glassBorderBrush(highlighted = true), CircleShape)
             .padding(4.dp)
     ) {
         val totalPx = with(density) { maxWidth.toPx().coerceAtLeast(1f) }
@@ -647,11 +675,10 @@ fun HabitsBottomDock(
         selectedIndex = selectedIdx,
         onSelect = { idx -> onSelect(HabitsNavTab.entries[idx]) },
         barHeight = 58.dp,
-        trackBackground = Color(0xFF0E1118).copy(alpha = 0.92f),
-        trackBorder = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.08f))),
+        trackTone = LiquidGlassTone.ELEVATED,
         modifier = modifier
             .padding(horizontal = 16.dp, vertical = 14.dp)
-            .shadow(16.dp, CircleShape, clip = false, ambientColor = Color.Black, spotColor = Color.Black)
+            .shadow(18.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.65f), spotColor = Color.Black.copy(alpha = 0.65f))
     ) { idx, activeFraction ->
         val tab = HabitsNavTab.entries[idx]
         val proximity = (1f - abs(activeFraction - idx)).coerceIn(0f, 1f)
