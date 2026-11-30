@@ -245,7 +245,7 @@ fun HabitsHeader(
                     .padding(horizontal = 8.dp, vertical = 2.dp)
             ) {
                 Text(
-                    text = "$grantedPermCount/5",
+                    text = "$grantedPermCount/2",
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
                     color = HabitsColors.Primary

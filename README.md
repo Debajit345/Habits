@@ -43,7 +43,7 @@ Habits (`com.habits.app`) is an on-device digital wellbeing and focus shield bui
 | --- | --- |
 | **UI & Motion** | Jetpack Compose (BOM `2024.12.01`), Material 3, unclipped Liquid Glass expandable tab switchers (`LiquidGlassSwitcherTrack`), continuous RGB animated wordmark |
 | **Native Core (C++20 JNI)** | `app/src/main/cpp/habits_core.cpp` compiled with CMake `3.31.6` & NDK `27.3.13750724` (`-O3 -ffast-math`) for zero-boxing usage-event folding (`nativeAggregateEvents`) and bitwise schedule evaluation (`nativeIsScheduleActive`), with JVM fallback for unit tests |
-| **Background Enforcement** | `HabitsAccessibilityService` (instant foreground app detection), `HabitsShieldService` (foreground monitor fallback), `HabitsNotificationListenerService` (notification suppression & sweep), `ShieldOverlayActivity`, `BootCompletedReceiver` |
+| **Background Enforcement** | `HabitsShieldService` (500ms `UsageStatsManager` foreground event monitor — no Accessibility Service needed so Paytm & UPI apps work undisturbed), `HabitsNotificationListenerService` (optional notification suppression & Focus pause), `ShieldOverlayActivity`, `BootCompletedReceiver` |
 | **Persistence & DI** | Room (`HabitsDatabase` v2 with `MIGRATION_1_2`), `HabitsPrefsStore`, Hilt (`2.53.1`), WorkManager (`SnapshotWorker`) |
 
 ### Project Structure
@@ -65,33 +65,31 @@ app/src/main/
 │   │   └── usage/                   # UsageSessionAggregator & UsageRepository
 │   ├── nativecore/                  # NativeHabitsEngine JNI wrapper
 │   ├── receiver/                    # BootCompletedReceiver
-│   ├── service/                     # HabitsAccessibilityService, HabitsShieldService, HabitsNotificationListenerService
+│   ├── service/                     # HabitsShieldService, HabitsNotificationListenerService
 │   ├── ui/
 │   │   ├── components/              # LiquidGlassSwitcherTrack, HabitsHeader, HabitsBottomDock, Modals
 │   │   ├── overlay/                 # ShieldOverlayActivity (lock & breathing friction screen)
 │   │   ├── screens/                 # UsageDashboardScreen, LimitsFocusScreen, UsageCalendarScreen
 │   │   ├── theme/                   # Obsidian & contour design tokens
 │   │   └── viewmodel/               # HabitsViewModel state holder
-│   ├── util/                        # PermissionHelper (5 Android permission checks & intents)
+│   ├── util/                        # PermissionHelper (2 required + 1 optional permission)
 │   └── worker/                      # SnapshotWorker (periodic daily snapshots)
-└── res/                             # Adaptive icon, accessibility config, strings, themes
+└── res/                             # Adaptive icon, strings, themes
 ```
 
 ---
 
 ## Installation & Permissions
 
-1. Download **`Habits-v1.0.0-release.apk`** from [GitHub Releases](../../releases) (or from [`releases/Habits-v1.0.0-release.apk`](releases/Habits-v1.0.0-release.apk)).
-   - SHA-256: `772d3d7750d0c2114322b40ff530cf8b67a7b5e5329590abd35204a6e8d53a98`
+1. Download **`Habits-v1.0.1-release.apk`** from [GitHub Releases](../../releases) (or from [`releases/Habits-v1.0.1-release.apk`](releases/Habits-v1.0.1-release.apk)).
+   - SHA-256: `98075470557da3fedea85d450ee9bfc8de9b2a6f81890fddeddf24b847285cb9`
 2. Install the APK on **Android 8.0+ (API 26+)**.
-3. Open **Habits** and tap the top-left **`0/5`** badge to grant the 5 on-device permissions:
-   - **Usage Access** — reads app foreground events & pickup counts (`PACKAGE_USAGE_STATS`)
-   - **Display Over Other Apps** — presents focus warnings & block overlays (`SYSTEM_ALERT_WINDOW`)
-   - **Ignore Battery Optimization** — keeps background enforcement reliable
-   - **Accessibility Service** — instantaneous blocked-app launch detection (`BIND_ACCESSIBILITY_SERVICE`)
-   - **Notification Access** — suppresses notifications during Focus / per-app block severity (`BIND_NOTIFICATION_LISTENER_SERVICE`)
+3. Open **Habits** and tap the top-left **`0/2`** badge to grant only the **2 required** permissions (no Accessibility Service or Battery exemption required, ensuring full compatibility with **Paytm**, PhonePe, Google Pay, and banking apps):
+   - **Usage Access (Required)** — reads app foreground events & pickup counts (`PACKAGE_USAGE_STATS`)
+   - **Display Over Other Apps (Required)** — presents focus warnings & block screens (`SYSTEM_ALERT_WINDOW`)
+   - **Notification Access (Optional)** — suppresses notifications during Deep Work Focus & Block rules (`BIND_NOTIFICATION_LISTENER_SERVICE`)
 
-> **Android 13+ Sideload Note**: If Accessibility Service or Notification Access appears greyed out on Android 13+, open **Settings → Apps → Habits → ⋮ (top right) → Allow restricted settings**, then re-enable the toggle.
+> **Android 13+ Sideload Note**: Only needed if you choose to enable the optional **Notification Access** toggle and Android greys it out — open **Settings → Apps → Habits → ⋮ (top right) → Allow restricted settings**, then re-enable it.
 
 ---
 

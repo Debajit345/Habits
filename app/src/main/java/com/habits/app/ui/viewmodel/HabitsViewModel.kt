@@ -32,7 +32,7 @@ import java.time.YearMonth
 import javax.inject.Inject
 
 data class HabitsUiState(
-    val permissions: HabitsPermissionsState = HabitsPermissionsState(false, false, false, false),
+    val permissions: HabitsPermissionsState = HabitsPermissionsState(),
     val shieldOn: Boolean = true,
     val diffractionBoost: Boolean = false,
     val dailyGoalMinutes: Int = 180,
@@ -162,7 +162,7 @@ class HabitsViewModel @Inject constructor(
         val next = !prefs.shieldEnabled
         prefs.shieldEnabled = next
         shieldFlow.value = next
-        HabitsShieldService.start(context)
+        if (next) HabitsShieldService.start(context) else HabitsShieldService.stop(context)
         HabitsNotificationListenerService.requestSweep(context)
     }
 

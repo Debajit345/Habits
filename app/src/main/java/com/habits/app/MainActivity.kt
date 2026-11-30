@@ -41,6 +41,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.habits.app.service.HabitsShieldService
+import com.habits.app.util.PermissionHelper
 import com.habits.app.ui.components.BreathingFrictionModal
 import com.habits.app.ui.components.DiffractionBackdrop
 import com.habits.app.ui.components.HabitsBottomDock
@@ -65,7 +66,9 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        HabitsShieldService.start(applicationContext)
+        if (viewModel.uiState.value.shieldOn && PermissionHelper.hasUsageStatsPermission(applicationContext)) {
+            HabitsShieldService.start(applicationContext)
+        }
 
         setContent {
             HabitsTheme {
@@ -81,7 +84,9 @@ class MainActivity : FragmentActivity() {
                     val observer = LifecycleEventObserver { _, event ->
                         if (event == Lifecycle.Event.ON_RESUME) {
                             viewModel.refreshAll()
-                            HabitsShieldService.start(applicationContext)
+                            if (uiState.shieldOn && PermissionHelper.hasUsageStatsPermission(applicationContext)) {
+                                HabitsShieldService.start(applicationContext)
+                            }
                         }
                     }
                     lifecycleOwner.lifecycle.addObserver(observer)

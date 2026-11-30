@@ -302,4 +302,45 @@ class RuleEvaluatorTest {
             )
         )
     }
+
+    @Test
+    fun paymentAndUpiAppsAreNeverBlockedOrIntercepted() {
+        val paytmRule = AppRuleEntity(
+            packageName = "net.one97.paytm",
+            appName = "Paytm",
+            dailyLimitMinutes = 5,
+            methodName = EnforcementMethod.TURN_OFF.name,
+            notifPolicyName = NotificationSeverity.BLOCK_ALL.name
+        )
+        assertEquals(
+            ShieldDecision.Allowed,
+            RuleEvaluator.evaluate(
+                packageName = paytmRule.packageName,
+                appName = paytmRule.appName,
+                shieldEnabled = true,
+                focusSessionActive = true,
+                nowMs = 10_000L,
+                appUsedTodayMs = 120 * 60_000L,
+                appRule = paytmRule,
+                schedules = emptyList(),
+                isFreshAppLaunch = true,
+                zoneId = utc
+            )
+        )
+        assertFalse(
+            RuleEvaluator.shouldBlockNotification(
+                packageName = paytmRule.packageName,
+                appName = paytmRule.appName,
+                shieldEnabled = true,
+                focusSessionActive = true,
+                nowMs = 10_000L,
+                appUsedTodayMs = 120 * 60_000L,
+                appRule = paytmRule,
+                schedules = emptyList(),
+                zoneId = utc
+            )
+        )
+        assertTrue(RuleEvaluator.isPaymentOrBankingApp("com.phonepe.app"))
+        assertTrue(RuleEvaluator.isPaymentOrBankingApp("com.google.android.apps.nbu.paisa.user"))
+    }
 }

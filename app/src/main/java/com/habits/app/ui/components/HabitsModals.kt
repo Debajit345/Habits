@@ -135,23 +135,17 @@ fun PermissionsAndAboutModal(
             ) {
                 if (tabIndex == 0) {
                     Text(
-                        text = "Needed on first install so Habits can enforce limits, show breathing overlays, and stay active in the background.",
+                        text = "Only Usage Access and Display Over Apps are required to run Habits. Accessibility Service is intentionally not used so Paytm & UPI payment apps always work normally.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = HabitsColors.OnSurfaceVariant
                     )
-                    PermissionRow("Usage Access", "Track screen time & app opens", permState.usageAccess) {
+                    PermissionRow("Usage Access (Required)", "Track screen time & detect app opens", permState.usageAccess) {
                         context.startActivity(PermissionHelper.usageAccessIntent(context))
                     }
-                    PermissionRow("Display Over Other Apps", "Show lock & breathing overlays", permState.displayOverApps) {
+                    PermissionRow("Display Over Other Apps (Required)", "Show warning & block screens", permState.displayOverApps) {
                         context.startActivity(PermissionHelper.overlaySettingsIntent(context))
                     }
-                    PermissionRow("Ignore Battery Optimization", "Keep Focus Shield active", permState.batteryUnrestricted) {
-                        context.startActivity(PermissionHelper.batteryOptimizationIntent(context))
-                    }
-                    PermissionRow("Accessibility Service", "Enforce Turn Off lockouts", permState.accessibilityEnabled) {
-                        context.startActivity(PermissionHelper.accessibilitySettingsIntent())
-                    }
-                    PermissionRow("Notification Access", "Block notifications from locked apps", permState.notificationAccess) {
+                    PermissionRow("Notification Access (Optional)", "Pause notifications during Focus & Block rules", permState.notificationAccess) {
                         context.startActivity(PermissionHelper.notificationListenerSettingsIntent())
                     }
 
@@ -164,9 +158,9 @@ fun PermissionsAndAboutModal(
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text("PRIVACY GUARANTEE", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.Primary)
+                        Text("PAYMENT & PRIVACY SAFE", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.Primary)
                         Text(
-                            "All app usage logs, schedules, and biometric locks stay 100% on-device with zero cloud telemetry.",
+                            "Payment & UPI apps (Paytm, PhonePe, Google Pay, banking apps) are always excluded from blocks and overlays. All logs stay 100% on-device.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = HabitsColors.OnSurfaceVariant
                         )
@@ -177,9 +171,6 @@ fun PermissionsAndAboutModal(
                             when {
                                 !permState.usageAccess -> context.startActivity(PermissionHelper.usageAccessIntent(context))
                                 !permState.displayOverApps -> context.startActivity(PermissionHelper.overlaySettingsIntent(context))
-                                !permState.batteryUnrestricted -> context.startActivity(PermissionHelper.batteryOptimizationIntent(context))
-                                !permState.accessibilityEnabled -> context.startActivity(PermissionHelper.accessibilitySettingsIntent())
-                                !permState.notificationAccess -> context.startActivity(PermissionHelper.notificationListenerSettingsIntent())
                                 else -> onDismiss()
                             }
                         },
@@ -190,7 +181,7 @@ fun PermissionsAndAboutModal(
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(if (permState.grantedCount == 5) "All Permissions Granted" else "Grant Next Permission")
+                        Text(if (permState.grantedCount == 2) "Required Permissions Ready" else "Grant Next Required Permission")
                     }
                 } else {
                     Row(
@@ -213,7 +204,7 @@ fun PermissionsAndAboutModal(
                                 .background(HabitsColors.InverseSurface)
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            Text("v1.0.0", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.InverseOnSurface)
+                            Text("v1.0.1", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.InverseOnSurface)
                         }
                     }
 
@@ -228,9 +219,9 @@ fun PermissionsAndAboutModal(
                     ) {
                         AboutRow("Creator", "Debajit Biswas")
                         HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))
-                        AboutRow("Version", "1 (Build 100)")
+                        AboutRow("Version", "1.0.1 (Build 101)")
                         HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))
-                        AboutRow("Build Date", "Nov 28, 2026")
+                        AboutRow("Build Date", "Nov 30, 2026")
                         HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))
                         AboutRow("Target Platform", "Android 15+")
                     }

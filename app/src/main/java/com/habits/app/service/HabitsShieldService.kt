@@ -73,13 +73,6 @@ class HabitsShieldService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_APP_CHANGED) {
-            val pkg = intent.getStringExtra(EXTRA_PKG)
-            if (pkg != null) {
-                scope.launch { evaluatePackage(pkg, isFresh = pkg != lastForegroundPkg) }
-            }
-        }
-
         val notif = buildNotification()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -99,7 +92,7 @@ class HabitsShieldService : Service() {
                         } catch (_: Exception) {
                         }
                     }
-                    delay(1_000L)
+                    delay(500L)
                 }
             }
         }
@@ -107,8 +100,9 @@ class HabitsShieldService : Service() {
     }
 
     private suspend fun evaluatePackage(pkg: String, isFresh: Boolean) {
-        if (pkg == packageName || pkg == "com.android.systemui") {
+        if (pkg == packageName || pkg == "com.android.systemui" || RuleEvaluator.isPaymentOrBankingApp(pkg)) {
             lastForegroundPkg = pkg
+            if (lastOverlayPkg == pkg) lastOverlayPkg = null
             return
         }
 
@@ -204,8 +198,6 @@ class HabitsShieldService : Service() {
 
     companion object {
         private const val NOTIF_ID = 2001
-        private const val ACTION_APP_CHANGED = "com.habits.app.ACTION_APP_CHANGED"
-        private const val EXTRA_PKG = "pkg"
 
         fun start(context: Context) {
             val intent = Intent(context, HabitsShieldService::class.java)
@@ -216,16 +208,8 @@ class HabitsShieldService : Service() {
             }
         }
 
-        fun notifyWindowChanged(context: Context, packageName: String) {
-            val intent = Intent(context, HabitsShieldService::class.java).apply {
-                action = ACTION_APP_CHANGED
-                putExtra(EXTRA_PKG, packageName)
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
+        fun stop(context: Context) {
+            context.stopService(Intent(context, HabitsShieldService::class.java))
         }
     }
 }

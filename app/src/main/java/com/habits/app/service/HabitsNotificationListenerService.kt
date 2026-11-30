@@ -97,6 +97,7 @@ class HabitsNotificationListenerService : NotificationListenerService() {
     private fun shouldIgnoreSystemOrOwn(sbn: StatusBarNotification): Boolean {
         val pkg = sbn.packageName ?: return true
         if (pkg == packageName || pkg == "android" || pkg == "com.android.systemui") return true
+        if (RuleEvaluator.isPaymentOrBankingApp(pkg)) return true
         if (sbn.isOngoing) return true
         val cat = sbn.notification?.category
         if (cat == Notification.CATEGORY_CALL || cat == Notification.CATEGORY_ALARM) return true

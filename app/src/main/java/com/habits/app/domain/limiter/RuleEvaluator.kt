@@ -24,6 +24,30 @@ sealed interface ShieldDecision {
 
 object RuleEvaluator {
 
+    private val PAYMENT_SAFE_PACKAGES = setOf(
+        "net.one97.paytm",
+        "com.paytm.pgsdk",
+        "com.paytm.merchants",
+        "com.phonepe.app",
+        "com.google.android.apps.nbu.paisa.user",
+        "in.org.npci.upiapp",
+        "com.dreamplug.androidapp",
+        "com.mobikwik_new",
+        "com.freecharge.android",
+        "com.csam.icici.bank.imobile",
+        "com.sbi.lotusintouch",
+        "com.sbi.SBIFreedomPlus",
+        "com.snapwork.hdfc",
+        "com.axis.mobile",
+        "com.msf.kbank.mobile"
+    )
+
+    fun isPaymentOrBankingApp(packageName: String): Boolean {
+        return packageName in PAYMENT_SAFE_PACKAGES ||
+            packageName.startsWith("net.one97.paytm") ||
+            packageName.startsWith("com.paytm.")
+    }
+
     private val SOCIAL_PACKAGES = setOf(
         "com.instagram.android",
         "com.google.android.youtube",
@@ -50,6 +74,7 @@ object RuleEvaluator {
         zoneId: ZoneId = ZoneId.systemDefault()
     ): ShieldDecision {
         if (!shieldEnabled) return ShieldDecision.Allowed
+        if (isPaymentOrBankingApp(packageName)) return ShieldDecision.Allowed
 
         if (appRule != null && appRule.emergencyOverrideUntilMs > nowMs) {
             return ShieldDecision.Allowed
@@ -156,6 +181,7 @@ object RuleEvaluator {
         zoneId: ZoneId = ZoneId.systemDefault()
     ): Boolean {
         if (!shieldEnabled) return false
+        if (isPaymentOrBankingApp(packageName)) return false
         if (focusSessionActive) return true
         if (appRule != null && appRule.emergencyOverrideUntilMs > nowMs) return false
 
