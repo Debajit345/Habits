@@ -70,20 +70,25 @@ import com.habits.app.util.PermissionHelper
 @Composable
 fun PermissionsAndAboutModal(
     permState: HabitsPermissionsState,
+    requireVerification: Boolean = !permState.allGranted,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     var tabIndex by remember { mutableIntStateOf(0) }
 
     Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        onDismissRequest = { if (!requireVerification) onDismiss() },
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = !requireVerification,
+            dismissOnClickOutside = !requireVerification
+        )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)
-                .heightIn(max = 620.dp)
+                .heightIn(max = 640.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(HabitsColors.SurfaceContainerLow)
                 .border(1.dp, HabitsColors.Contour, RoundedCornerShape(24.dp))
@@ -103,21 +108,27 @@ fun PermissionsAndAboutModal(
                         color = HabitsColors.Primary
                     )
                     Text(
-                        text = if (tabIndex == 0) "Required Permissions" else "About Habits",
+                        text = if (tabIndex == 0) {
+                            if (requireVerification) "Verify 3 Permissions" else "Required Permissions"
+                        } else {
+                            "About Habits"
+                        },
                         style = MaterialTheme.typography.headlineMedium,
                         color = HabitsColors.OnSurface
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(HabitsColors.SurfaceContainer)
-                        .border(1.dp, HabitsColors.ContourMuted, CircleShape)
-                        .clickable(onClick = onDismiss),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = HabitsColors.OnSurface, modifier = Modifier.size(18.dp))
+                if (!requireVerification) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(HabitsColors.SurfaceContainer)
+                            .border(1.dp, HabitsColors.ContourMuted, CircleShape)
+                            .clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Close", tint = HabitsColors.OnSurface, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
 
@@ -135,7 +146,7 @@ fun PermissionsAndAboutModal(
             ) {
                 if (tabIndex == 0) {
                     Text(
-                        text = "Only Usage Access and Display Over Apps are required to run Habits. Accessibility Service is intentionally not used so Paytm & UPI payment apps always work normally.",
+                        text = "All 3 permissions must be verified before starting Habits. Accessibility Service is intentionally not used so Paytm & UPI payments always work normally.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = HabitsColors.OnSurfaceVariant
                     )
@@ -145,8 +156,30 @@ fun PermissionsAndAboutModal(
                     PermissionRow("Display Over Other Apps (Required)", "Show warning & block screens", permState.displayOverApps) {
                         context.startActivity(PermissionHelper.overlaySettingsIntent(context))
                     }
-                    PermissionRow("Notification Access (Optional)", "Pause notifications during Focus & Block rules", permState.notificationAccess) {
+                    PermissionRow("Notification Access (Required)", "Mute notifications during Focus & Block rules", permState.notificationAccess) {
                         context.startActivity(PermissionHelper.notificationListenerSettingsIntent())
+                    }
+
+                    if (!permState.notificationAccess) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(HabitsColors.SurfaceContainer)
+                                .border(1.dp, HabitsColors.ContourMuted, RoundedCornerShape(14.dp))
+                                .clickable { context.startActivity(PermissionHelper.appDetailsSettingsIntent(context)) }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Restricted setting? Open App Info → ⋮ → Allow restricted settings",
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp,
+                                color = HabitsColors.OnSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
 
                     Column(
@@ -171,6 +204,7 @@ fun PermissionsAndAboutModal(
                             when {
                                 !permState.usageAccess -> context.startActivity(PermissionHelper.usageAccessIntent(context))
                                 !permState.displayOverApps -> context.startActivity(PermissionHelper.overlaySettingsIntent(context))
+                                !permState.notificationAccess -> context.startActivity(PermissionHelper.notificationListenerSettingsIntent())
                                 else -> onDismiss()
                             }
                         },
@@ -181,7 +215,10 @@ fun PermissionsAndAboutModal(
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(if (permState.grantedCount == 2) "Required Permissions Ready" else "Grant Next Required Permission")
+                        Text(
+                            if (permState.allGranted) "All 3 Permissions Verified · Continue"
+                            else "Grant Next Permission (${permState.grantedCount}/3)"
+                        )
                     }
                 } else {
                     Row(
@@ -204,7 +241,7 @@ fun PermissionsAndAboutModal(
                                 .background(HabitsColors.InverseSurface)
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            Text("v1.0.1", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.InverseOnSurface)
+                            Text("v1.0.2", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.InverseOnSurface)
                         }
                     }
 
@@ -219,7 +256,7 @@ fun PermissionsAndAboutModal(
                     ) {
                         AboutRow("Creator", "Debajit Biswas")
                         HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))
-                        AboutRow("Version", "1.0.1 (Build 101)")
+                        AboutRow("Version", "1.0.2 (Build 102)")
                         HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))
                         AboutRow("Build Date", "Nov 30, 2026")
                         HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))

@@ -66,7 +66,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (viewModel.uiState.value.shieldOn && PermissionHelper.hasUsageStatsPermission(applicationContext)) {
+        if (viewModel.uiState.value.shieldOn && PermissionHelper.hasAll(applicationContext)) {
             HabitsShieldService.start(applicationContext)
         }
 
@@ -75,7 +75,12 @@ class MainActivity : FragmentActivity() {
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                 var currentTab by rememberSaveable { mutableStateOf(HabitsNavTab.USAGE) }
 
-                var showPermsModal by remember { mutableStateOf(false) }
+                var pendingPermsGate by rememberSaveable {
+                    mutableStateOf(!PermissionHelper.hasAll(applicationContext))
+                }
+                var showPermsModal by rememberSaveable {
+                    mutableStateOf(!PermissionHelper.hasAll(applicationContext))
+                }
                 var showHeaderBreathing by remember { mutableStateOf(false) }
                 var preventedFilterMode by remember { mutableStateOf(false) }
 
@@ -84,8 +89,19 @@ class MainActivity : FragmentActivity() {
                     val observer = LifecycleEventObserver { _, event ->
                         if (event == Lifecycle.Event.ON_RESUME) {
                             viewModel.refreshAll()
-                            if (uiState.shieldOn && PermissionHelper.hasUsageStatsPermission(applicationContext)) {
-                                HabitsShieldService.start(applicationContext)
+                            val freshPerms = PermissionHelper.getState(applicationContext)
+                            if (freshPerms.allGranted) {
+                                if (pendingPermsGate) {
+                                    pendingPermsGate = false
+                                    showPermsModal = false
+                                }
+                                if (viewModel.uiState.value.shieldOn) {
+                                    HabitsShieldService.start(applicationContext)
+                                }
+                            } else {
+                                pendingPermsGate = true
+                                showPermsModal = true
+                                HabitsShieldService.stop(applicationContext)
                             }
                         }
                     }
@@ -118,7 +134,14 @@ class MainActivity : FragmentActivity() {
                                     rightActionIcon = rightIcon,
                                     rightActionDescription = rightDesc,
                                     onOpenPermissions = { showPermsModal = true },
-                                    onToggleShield = { viewModel.toggleShield() },
+                                    onToggleShield = {
+                                        if (!uiState.shieldOn && !PermissionHelper.hasAll(applicationContext)) {
+                                            pendingPermsGate = true
+                                            showPermsModal = true
+                                        } else {
+                                            viewModel.toggleShield()
+                                        }
+                                    },
                                     onRightAction = {
                                         when (currentTab) {
                                             HabitsNavTab.USAGE -> viewModel.toggleDiffractionBoost()
@@ -201,7 +224,16 @@ class MainActivity : FragmentActivity() {
                     if (showPermsModal) {
                         PermissionsAndAboutModal(
                             permState = uiState.permissions,
-                            onDismiss = { showPermsModal = false }
+                            requireVerification = !uiState.permissions.allGranted,
+                            onDismiss = {
+                                if (uiState.permissions.allGranted) {
+                                    pendingPermsGate = false
+                                    showPermsModal = false
+                                    if (uiState.shieldOn) {
+                                        HabitsShieldService.start(applicationContext)
+                                    }
+                                }
+                            }
                         )
                     }
 

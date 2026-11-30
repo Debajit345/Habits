@@ -71,12 +71,14 @@ object RuleEvaluator {
         appRule: AppRuleEntity?,
         schedules: List<FocusScheduleEntity>,
         isFreshAppLaunch: Boolean,
-        zoneId: ZoneId = ZoneId.systemDefault()
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        temporaryOverrideUntilMs: Long = 0L
     ): ShieldDecision {
         if (!shieldEnabled) return ShieldDecision.Allowed
         if (isPaymentOrBankingApp(packageName)) return ShieldDecision.Allowed
 
-        if (appRule != null && appRule.emergencyOverrideUntilMs > nowMs) {
+        val activeOverrideUntil = maxOf(appRule?.emergencyOverrideUntilMs ?: 0L, temporaryOverrideUntilMs)
+        if (activeOverrideUntil > nowMs) {
             return ShieldDecision.Allowed
         }
 
@@ -178,12 +180,14 @@ object RuleEvaluator {
         appUsedTodayMs: Long,
         appRule: AppRuleEntity?,
         schedules: List<FocusScheduleEntity>,
-        zoneId: ZoneId = ZoneId.systemDefault()
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        temporaryOverrideUntilMs: Long = 0L
     ): Boolean {
         if (!shieldEnabled) return false
         if (isPaymentOrBankingApp(packageName)) return false
         if (focusSessionActive) return true
-        if (appRule != null && appRule.emergencyOverrideUntilMs > nowMs) return false
+        val activeOverrideUntil = maxOf(appRule?.emergencyOverrideUntilMs ?: 0L, temporaryOverrideUntilMs)
+        if (activeOverrideUntil > nowMs) return false
 
         if (appRule != null && appRule.isEnabled) {
             return when (appRule.notifSeverity) {

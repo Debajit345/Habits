@@ -98,9 +98,14 @@ class RulesRepository @Inject constructor(
     }
 
     suspend fun grantFiveMinPass(packageName: String) {
+        val untilMs = System.currentTimeMillis() + 5 * 60_000L
+        prefs.setTemporaryPass(packageName, untilMs)
         appRuleDao.incrementPrevented(packageName)
-        appRuleDao.setOverrideUntil(packageName, System.currentTimeMillis() + 5 * 60_000L)
+        appRuleDao.setOverrideUntil(packageName, untilMs)
     }
+
+    fun getTemporaryPassUntil(packageName: String): Long =
+        prefs.getTemporaryPassUntil(packageName)
 
     suspend fun recordPrevented(packageName: String) {
         appRuleDao.incrementPrevented(packageName)

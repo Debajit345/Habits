@@ -19,6 +19,7 @@ import com.habits.app.data.prefs.HabitsPrefsStore
 import com.habits.app.domain.limiter.RuleEvaluator
 import com.habits.app.domain.limiter.RulesRepository
 import com.habits.app.domain.limiter.ShieldDecision
+import com.habits.app.domain.usage.ForegroundPollState
 import com.habits.app.domain.usage.UsageRepository
 import com.habits.app.ui.overlay.ShieldOverlayActivity
 import com.habits.app.util.PermissionHelper
@@ -31,6 +32,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -45,14 +47,26 @@ class HabitsShieldService : Service() {
 
     @Volatile
     private var screenOn = true
+    private val pollState = ForegroundPollState()
     private var lastForegroundPkg: String? = null
     private var lastOverlayPkg: String? = null
     private var lastOverlayMs: Long = 0L
 
+    private var cachedDayEpoch: Long = -1L
+    private var cachedAppUsageMap: Map<String, Long> = emptyMap()
+    private var cachedUsageFetchMs: Long = 0L
+    private var activeSessionPkg: String? = null
+
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                Intent.ACTION_SCREEN_OFF -> screenOn = false
+                Intent.ACTION_SCREEN_OFF -> {
+                    screenOn = false
+                    pollState.clearActive(System.currentTimeMillis())
+                    lastForegroundPkg = null
+                    lastOverlayPkg = null
+                    activeSessionPkg = null
+                }
                 Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> screenOn = true
             }
         }
@@ -83,11 +97,12 @@ class HabitsShieldService : Service() {
         if (monitorJob?.isActive != true) {
             monitorJob = scope.launch {
                 while (isActive) {
-                    if (prefs.shieldEnabled && screenOn && PermissionHelper.hasUsageStatsPermission(this@HabitsShieldService)) {
+                    if (prefs.shieldEnabled && screenOn && PermissionHelper.hasAll(this@HabitsShieldService)) {
                         try {
-                            val pkg = usageRepository.getCurrentForegroundPackage()
+                            val now = System.currentTimeMillis()
+                            val pkg = usageRepository.pollCurrentForegroundPackage(pollState, now)
                             if (pkg != null) {
-                                evaluatePackage(pkg, isFresh = pkg != lastForegroundPkg)
+                                evaluatePackage(pkg, isFresh = pkg != lastForegroundPkg, now = now)
                             }
                         } catch (_: Exception) {
                         }
@@ -99,20 +114,42 @@ class HabitsShieldService : Service() {
         return START_STICKY
     }
 
-    private suspend fun evaluatePackage(pkg: String, isFresh: Boolean) {
-        if (pkg == packageName || pkg == "com.android.systemui" || RuleEvaluator.isPaymentOrBankingApp(pkg)) {
+    private suspend fun evaluatePackage(pkg: String, isFresh: Boolean, now: Long) {
+        if (pkg == packageName) {
             lastForegroundPkg = pkg
-            if (lastOverlayPkg == pkg) lastOverlayPkg = null
+            activeSessionPkg = null
             return
         }
+        if (pkg == "com.android.systemui" || RuleEvaluator.isPaymentOrBankingApp(pkg)) {
+            lastForegroundPkg = pkg
+            if (lastOverlayPkg != pkg) lastOverlayPkg = null
+            activeSessionPkg = null
+            return
+        }
+        if (lastOverlayPkg != null && lastOverlayPkg != pkg) {
+            lastOverlayPkg = null
+        }
 
-        val now = System.currentTimeMillis()
+        val todayEpoch = LocalDate.now().toEpochDay()
+        if (cachedDayEpoch != todayEpoch || isFresh || (now - cachedUsageFetchMs) >= 3_000L) {
+            val (_, appMap) = usageRepository.getTodayAppUsageMap()
+            cachedAppUsageMap = appMap
+            cachedUsageFetchMs = now
+            cachedDayEpoch = todayEpoch
+        }
+
         val focusActive = prefs.isFocusRunning && prefs.focusEndEpochMs > now
         val rules = rulesRepository.getAllRules().associateBy { it.packageName }
         val schedules = rulesRepository.getEnabledSchedules()
-        val (_, appMap) = usageRepository.getTodayAppUsageMap()
-        val usedMs = appMap[pkg] ?: 0L
+        val liveDeltaMs = if (activeSessionPkg == pkg && cachedUsageFetchMs > 0L && now > cachedUsageFetchMs) {
+            (now - cachedUsageFetchMs).coerceAtMost(4_000L)
+        } else {
+            0L
+        }
+        val usedMs = (cachedAppUsageMap[pkg] ?: 0L) + liveDeltaMs
+        activeSessionPkg = pkg
         val appName = usageRepository.resolveAppName(pkg)
+        val tempPassUntil = rulesRepository.getTemporaryPassUntil(pkg)
 
         val decision = RuleEvaluator.evaluate(
             packageName = pkg,
@@ -123,7 +160,8 @@ class HabitsShieldService : Service() {
             appUsedTodayMs = usedMs,
             appRule = rules[pkg],
             schedules = schedules,
-            isFreshAppLaunch = isFresh
+            isFreshAppLaunch = isFresh,
+            temporaryOverrideUntilMs = tempPassUntil
         )
         lastForegroundPkg = pkg
 
@@ -132,7 +170,7 @@ class HabitsShieldService : Service() {
                 if (lastOverlayPkg == pkg) lastOverlayPkg = null
             }
             is ShieldDecision.ShowBreathingFriction -> {
-                if (PermissionHelper.hasOverlayPermission(this) && (lastOverlayPkg != pkg || now - lastOverlayMs > 3_000L)) {
+                if (lastOverlayPkg != pkg || now - lastOverlayMs > 3_000L) {
                     lastOverlayPkg = pkg
                     lastOverlayMs = now
                     startActivity(
@@ -149,7 +187,7 @@ class HabitsShieldService : Service() {
                 }
             }
             is ShieldDecision.ShowHardBlock -> {
-                if (PermissionHelper.hasOverlayPermission(this) && (lastOverlayPkg != pkg || now - lastOverlayMs > 2_000L)) {
+                if (lastOverlayPkg != pkg || isFresh || now - lastOverlayMs > 1_500L) {
                     lastOverlayPkg = pkg
                     lastOverlayMs = now
                     rulesRepository.recordPrevented(pkg)

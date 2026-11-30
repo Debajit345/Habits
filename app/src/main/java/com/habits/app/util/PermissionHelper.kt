@@ -17,7 +17,10 @@ data class HabitsPermissionsState(
     val notificationAccess: Boolean = false
 ) {
     val grantedCount: Int
-        get() = listOf(usageAccess, displayOverApps).count { it }
+        get() = listOf(usageAccess, displayOverApps, notificationAccess).count { it }
+
+    val allGranted: Boolean
+        get() = usageAccess && displayOverApps && notificationAccess
 }
 
 object PermissionHelper {
@@ -27,6 +30,8 @@ object PermissionHelper {
         displayOverApps = hasOverlayPermission(context),
         notificationAccess = hasNotificationAccess(context)
     )
+
+    fun hasAll(context: Context): Boolean = getState(context).allGranted
 
     fun hasUsageStatsPermission(context: Context): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
@@ -68,6 +73,11 @@ object PermissionHelper {
 
     fun notificationListenerSettingsIntent(): Intent =
         Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+    fun appDetailsSettingsIntent(context: Context): Intent =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 }

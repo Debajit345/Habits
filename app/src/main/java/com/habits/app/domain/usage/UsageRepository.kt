@@ -60,6 +60,22 @@ data class InstalledApp(
     val appName: String
 )
 
+data class ForegroundPollState(
+    var activePkg: String? = null,
+    var activeClass: String? = null,
+    var lastEventTs: Long = 0L,
+    var pendingPausePkg: String? = null,
+    var pendingPauseTs: Long = 0L
+) {
+    fun clearActive(nowMs: Long = lastEventTs) {
+        activePkg = null
+        activeClass = null
+        pendingPausePkg = null
+        pendingPauseTs = 0L
+        if (nowMs > lastEventTs) lastEventTs = nowMs
+    }
+}
+
 data class CalendarDayRecord(
     val epochDay: Long,
     val dayOfMonth: Int,
@@ -255,9 +271,9 @@ class UsageRepository @Inject constructor(
                     isFuture = true
                 )
                 isToday && todayAgg != null -> {
-                    val mins = (todayAgg.totalMs / 60_000L).toInt()
+                    val mins = (todayAgg.totalMs / 60_000.0).roundToInt()
                     val top = todayAgg.apps.firstOrNull()
-                    val topTxt = top?.let { "${it.appName} (${(it.foregroundMs / 60_000L)}m)" } ?: "No usage yet"
+                    val topTxt = top?.let { "${it.appName} (${(it.foregroundMs / 60_000.0).roundToInt()}m)" } ?: "No usage yet"
                     val level = intensityForMinutes(mins, dailyGoalMinutes)
                     val focus = (100 - ((mins.toFloat() / dailyGoalMinutes.coerceAtLeast(1)) * 35f).toInt()).coerceIn(20, 99)
                     CalendarDayRecord(
@@ -274,9 +290,9 @@ class UsageRepository @Inject constructor(
                 }
                 else -> {
                     val rows = snapshots[ep].orEmpty()
-                    val mins = (rows.sumOf { it.foregroundMs } / 60_000L).toInt()
+                    val mins = (rows.sumOf { it.foregroundMs } / 60_000.0).roundToInt()
                     val top = rows.maxByOrNull { it.foregroundMs }
-                    val topTxt = top?.let { "${it.appName} (${(it.foregroundMs / 60_000L)}m)" } ?: "No data"
+                    val topTxt = top?.let { "${it.appName} (${(it.foregroundMs / 60_000.0).roundToInt()}m)" } ?: "No data"
                     val level = if (rows.isEmpty()) 0 else intensityForMinutes(mins, dailyGoalMinutes)
                     val focus = if (rows.isEmpty()) 100 else (100 - ((mins.toFloat() / dailyGoalMinutes.coerceAtLeast(1)) * 35f).toInt()).coerceIn(20, 99)
                     CalendarDayRecord(
@@ -343,6 +359,66 @@ class UsageRepository @Inject constructor(
             nameCache[pkg] = label
             InstalledApp(pkg, label)
         }.distinctBy { it.packageName }.sortedBy { it.appName.lowercase() }
+    }
+
+    fun pollCurrentForegroundPackage(
+        state: ForegroundPollState,
+        nowMs: Long = System.currentTimeMillis()
+    ): String? {
+        if (!PermissionHelper.hasUsageStatsPermission(context)) {
+            state.clearActive(0L)
+            state.lastEventTs = 0L
+            return null
+        }
+        if (state.lastEventTs > nowMs) {
+            state.lastEventTs = nowMs
+        }
+        val queryStart = if (state.lastEventTs > 0L) {
+            (state.lastEventTs + 1L).coerceAtLeast(nowMs - 300_000L)
+        } else {
+            nowMs - 300_000L
+        }
+        if (queryStart <= nowMs) {
+            val events = usageStatsManager.queryEvents(queryStart, nowMs)
+            val ev = android.app.usage.UsageEvents.Event()
+            while (events.hasNextEvent()) {
+                events.getNextEvent(ev)
+                if (ev.timeStamp > state.lastEventTs) {
+                    state.lastEventTs = ev.timeStamp
+                }
+                when (ev.eventType) {
+                    UsageSessionAggregator.EVENT_ACTIVITY_RESUMED -> {
+                        state.activePkg = ev.packageName
+                        state.activeClass = ev.className
+                        state.pendingPausePkg = null
+                    }
+                    UsageSessionAggregator.EVENT_ACTIVITY_PAUSED,
+                    UsageSessionAggregator.EVENT_ACTIVITY_STOPPED -> {
+                        if (ev.packageName == state.activePkg &&
+                            (state.activeClass == null || ev.className == null || ev.className == state.activeClass)
+                        ) {
+                            state.pendingPausePkg = ev.packageName
+                            state.pendingPauseTs = ev.timeStamp
+                        }
+                    }
+                    UsageSessionAggregator.EVENT_SCREEN_NON_INTERACTIVE,
+                    UsageSessionAggregator.EVENT_DEVICE_SHUTDOWN -> {
+                        state.activePkg = null
+                        state.activeClass = null
+                        state.pendingPausePkg = null
+                    }
+                }
+            }
+        }
+        if (state.pendingPausePkg != null &&
+            state.pendingPausePkg == state.activePkg &&
+            (nowMs - state.pendingPauseTs) >= 400L
+        ) {
+            state.activePkg = null
+            state.activeClass = null
+            state.pendingPausePkg = null
+        }
+        return state.activePkg
     }
 
     fun getCurrentForegroundPackage(nowMs: Long = System.currentTimeMillis()): String? {

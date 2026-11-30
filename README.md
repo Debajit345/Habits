@@ -43,7 +43,7 @@ Habits (`com.habits.app`) is an on-device digital wellbeing and focus shield bui
 | --- | --- |
 | **UI & Motion** | Jetpack Compose (BOM `2024.12.01`), Material 3, unclipped Liquid Glass expandable tab switchers (`LiquidGlassSwitcherTrack`), continuous RGB animated wordmark |
 | **Native Core (C++20 JNI)** | `app/src/main/cpp/habits_core.cpp` compiled with CMake `3.31.6` & NDK `27.3.13750724` (`-O3 -ffast-math`) for zero-boxing usage-event folding (`nativeAggregateEvents`) and bitwise schedule evaluation (`nativeIsScheduleActive`), with JVM fallback for unit tests |
-| **Background Enforcement** | `HabitsShieldService` (500ms `UsageStatsManager` foreground event monitor — no Accessibility Service needed so Paytm & UPI apps work undisturbed), `HabitsNotificationListenerService` (optional notification suppression & Focus pause), `ShieldOverlayActivity`, `BootCompletedReceiver` |
+| **Background Enforcement** | `HabitsShieldService` (500ms `UsageStatsManager` foreground event monitor — no Accessibility Service needed so Paytm & UPI apps work undisturbed), `HabitsNotificationListenerService` (notification suppression & Focus pause), `ShieldOverlayActivity`, `BootCompletedReceiver` |
 | **Persistence & DI** | Room (`HabitsDatabase` v2 with `MIGRATION_1_2`), `HabitsPrefsStore`, Hilt (`2.53.1`), WorkManager (`SnapshotWorker`) |
 
 ### Project Structure
@@ -72,7 +72,7 @@ app/src/main/
 │   │   ├── screens/                 # UsageDashboardScreen, LimitsFocusScreen, UsageCalendarScreen
 │   │   ├── theme/                   # Obsidian & contour design tokens
 │   │   └── viewmodel/               # HabitsViewModel state holder
-│   ├── util/                        # PermissionHelper (2 required + 1 optional permission)
+│   ├── util/                        # PermissionHelper (3 required permissions verified on startup)
 │   └── worker/                      # SnapshotWorker (periodic daily snapshots)
 └── res/                             # Adaptive icon, strings, themes
 ```
@@ -81,15 +81,15 @@ app/src/main/
 
 ## Installation & Permissions
 
-1. Download **`Habits-v1.0.1-release.apk`** from [GitHub Releases](../../releases) (or from [`releases/Habits-v1.0.1-release.apk`](releases/Habits-v1.0.1-release.apk)).
-   - SHA-256: `98075470557da3fedea85d450ee9bfc8de9b2a6f81890fddeddf24b847285cb9`
+1. Download **`Habits-v1.0.2-release.apk`** from [GitHub Releases](../../releases) (or from [`releases/Habits-v1.0.2-release.apk`](releases/Habits-v1.0.2-release.apk)).
+   - SHA-256: `a28026e7ea1b7d1544aa272d21f320f5cac7bd77d961145e4b06d9a0be1885cb`
 2. Install the APK on **Android 8.0+ (API 26+)**.
-3. Open **Habits** and tap the top-left **`0/2`** badge to grant only the **2 required** permissions (no Accessibility Service or Battery exemption required, ensuring full compatibility with **Paytm**, PhonePe, Google Pay, and banking apps):
+3. On first launch, **Habits** automatically opens the setup dialog and verifies all **3 required** permissions before starting (no Accessibility Service or Battery exemption required, ensuring full compatibility with **Paytm**, PhonePe, Google Pay, and banking apps):
    - **Usage Access (Required)** — reads app foreground events & pickup counts (`PACKAGE_USAGE_STATS`)
    - **Display Over Other Apps (Required)** — presents focus warnings & block screens (`SYSTEM_ALERT_WINDOW`)
-   - **Notification Access (Optional)** — suppresses notifications during Deep Work Focus & Block rules (`BIND_NOTIFICATION_LISTENER_SERVICE`)
+   - **Notification Access (Required)** — suppresses notifications during Deep Work Focus & Block rules (`BIND_NOTIFICATION_LISTENER_SERVICE`)
 
-> **Android 13+ Sideload Note**: Only needed if you choose to enable the optional **Notification Access** toggle and Android greys it out — open **Settings → Apps → Habits → ⋮ (top right) → Allow restricted settings**, then re-enable it.
+> **Android 13+ Sideload Note**: If **Notification Access** appears greyed out after installing the APK directly on Android 13+, tap the **Open App Info** shortcut in the setup dialog (or **Settings → Apps → Habits → ⋮ → Allow restricted settings**), then toggle it on.
 
 ---
 

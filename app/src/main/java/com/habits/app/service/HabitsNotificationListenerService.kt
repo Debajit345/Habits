@@ -123,7 +123,8 @@ class HabitsNotificationListenerService : NotificationListenerService() {
             nowMs = now,
             appUsedTodayMs = usedMs,
             appRule = rule,
-            schedules = schedules
+            schedules = schedules,
+            temporaryOverrideUntilMs = rulesRepository.getTemporaryPassUntil(pkg)
         )
     }
 

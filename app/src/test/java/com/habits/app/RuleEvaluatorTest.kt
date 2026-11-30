@@ -343,4 +343,47 @@ class RuleEvaluatorTest {
         assertTrue(RuleEvaluator.isPaymentOrBankingApp("com.phonepe.app"))
         assertTrue(RuleEvaluator.isPaymentOrBankingApp("com.google.android.apps.nbu.paisa.user"))
     }
+
+    @Test
+    fun temporaryPassOverridesSocialAndScheduleWithoutAppRule() {
+        val now = epochMs(2026, 11, 27, 8, 15)
+        val morningSchedule = FocusScheduleEntity(
+            id = 2L,
+            name = "Morning Focus",
+            startMinuteOfDay = 7 * 60,
+            endMinuteOfDay = 9 * 60,
+            daysMask = 0b1111111,
+            appMethodsSerialized = "com.reddit.frontpage=TURN_OFF",
+            isEnabled = true
+        )
+
+        val blockedWithoutPass = RuleEvaluator.evaluate(
+            packageName = "com.reddit.frontpage",
+            appName = "Reddit",
+            shieldEnabled = true,
+            focusSessionActive = true,
+            nowMs = now,
+            appUsedTodayMs = 0L,
+            appRule = null,
+            schedules = listOf(morningSchedule),
+            isFreshAppLaunch = true,
+            zoneId = utc
+        )
+        assertTrue(blockedWithoutPass is ShieldDecision.ShowBreathingFriction)
+
+        val allowedWithPass = RuleEvaluator.evaluate(
+            packageName = "com.reddit.frontpage",
+            appName = "Reddit",
+            shieldEnabled = true,
+            focusSessionActive = true,
+            nowMs = now,
+            appUsedTodayMs = 0L,
+            appRule = null,
+            schedules = listOf(morningSchedule),
+            isFreshAppLaunch = true,
+            zoneId = utc,
+            temporaryOverrideUntilMs = now + 5 * 60_000L
+        )
+        assertEquals(ShieldDecision.Allowed, allowedWithPass)
+    }
 }

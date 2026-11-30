@@ -44,6 +44,13 @@ class HabitsPrefsStore @Inject constructor(
         get() = prefs.getBoolean(KEY_SEEDED_DEFAULTS, false)
         set(value) = prefs.edit().putBoolean(KEY_SEEDED_DEFAULTS, value).apply()
 
+    fun setTemporaryPass(packageName: String, untilMs: Long) {
+        prefs.edit().putLong(KEY_TEMP_PASS_PREFIX + packageName, untilMs).apply()
+    }
+
+    fun getTemporaryPassUntil(packageName: String): Long =
+        prefs.getLong(KEY_TEMP_PASS_PREFIX + packageName, 0L)
+
     companion object {
         private const val KEY_SHIELD_ENABLED = "shield_enabled"
         private const val KEY_DAILY_GOAL_MINS = "daily_goal_mins"
@@ -53,5 +60,6 @@ class HabitsPrefsStore @Inject constructor(
         private const val KEY_FOCUS_PAUSED_REMAINING_MS = "focus_paused_remaining_ms"
         private const val KEY_FOCUS_RUNNING = "focus_running"
         private const val KEY_SEEDED_DEFAULTS = "seeded_defaults"
+        private const val KEY_TEMP_PASS_PREFIX = "temp_pass_"
     }
 }

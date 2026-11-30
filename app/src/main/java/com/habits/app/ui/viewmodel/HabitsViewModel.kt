@@ -162,7 +162,7 @@ class HabitsViewModel @Inject constructor(
         val next = !prefs.shieldEnabled
         prefs.shieldEnabled = next
         shieldFlow.value = next
-        if (next) HabitsShieldService.start(context) else HabitsShieldService.stop(context)
+        if (next && PermissionHelper.hasAll(context)) HabitsShieldService.start(context) else HabitsShieldService.stop(context)
         HabitsNotificationListenerService.requestSweep(context)
     }
 
