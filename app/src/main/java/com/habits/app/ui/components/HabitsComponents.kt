@@ -74,12 +74,15 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.unit.Constraints
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import kotlin.math.sin
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -438,33 +441,38 @@ private fun LiquidGlassSwitcherTrack(
     val currentSelectedIdx by rememberUpdatedState(selectedIndex)
     val scope = rememberCoroutineScope()
     val lensPos = remember { Animatable(selectedIndex.toFloat()) }
-    var isInteracting by remember { mutableStateOf(false) }
+    var isHolding by remember { mutableStateOf(false) }
+    var isDragging by remember { mutableStateOf(false) }
     var dragRatio by remember { mutableFloatStateOf(selectedIndex.toFloat()) }
 
     LaunchedEffect(selectedIndex) {
-        if (!isInteracting) {
+        if (!isDragging) {
             lensPos.animateTo(
                 targetValue = selectedIndex.toFloat(),
-                animationSpec = spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessMediumLow)
+                animationSpec = spring(dampingRatio = 0.84f, stiffness = Spring.StiffnessMediumLow)
             )
         }
     }
 
-    val activeFraction = if (isInteracting) dragRatio else lensPos.value
-    val travelVel = abs(selectedIndex.toFloat() - lensPos.value)
-    // Expand fluidly OUT of the track vertically & horizontally on hold, drag, and transition
-    val lensScaleX by animateFloatAsState(
-        targetValue = 1f + (if (isInteracting) 0.16f else 0f) + min(0.24f, travelVel * 0.34f),
-        animationSpec = spring(dampingRatio = 0.52f, stiffness = Spring.StiffnessMedium),
-        label = "glassScaleX"
-    )
-    val lensScaleY by animateFloatAsState(
-        targetValue = 1f + (if (isInteracting) 0.26f else 0f) + min(0.10f, travelVel * 0.14f),
-        animationSpec = spring(dampingRatio = 0.52f, stiffness = Spring.StiffnessMedium),
-        label = "glassScaleY"
+    val activeFraction = (if (isDragging) dragRatio else lensPos.value)
+        .coerceIn(0f, (itemCount - 1).coerceAtLeast(0).toFloat())
+    val travelDist = abs(selectedIndex.toFloat() - activeFraction)
+
+    // Uniform dp bloom around all 4 sides keeps the pill circular caps strictly concentric
+    // with the outer bar ends across both 2-tab and 3-tab controls.
+    val targetBloomDp = when {
+        isHolding || isDragging -> 6.dp
+        travelDist > 0.04f -> 5.dp
+        else -> 0.dp
+    }
+    val bloomDp by animateDpAsState(
+        targetValue = targetBloomDp,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium),
+        label = "glassBloom"
     )
 
     val density = LocalDensity.current
+    val touchSlop = LocalViewConfiguration.current.touchSlop
     // Note: intentionally NO .clip(CircleShape) on outer track so the Liquid Glass lens blooms beyond the bar!
     BoxWithConstraints(
         modifier = modifier
@@ -474,64 +482,93 @@ private fun LiquidGlassSwitcherTrack(
             .border(1.dp, trackBorder, CircleShape)
             .padding(4.dp)
     ) {
-        val segW = maxWidth / itemCount
         val totalPx = with(density) { maxWidth.toPx().coerceAtLeast(1f) }
+        val slotPx = (totalPx / itemCount.coerceAtLeast(1)).coerceAtLeast(1f)
+        val bloomPx = with(density) { bloomDp.toPx().roundToInt().coerceAtLeast(0) }
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(itemCount, totalPx) {
+                .pointerInput(itemCount, totalPx, touchSlop) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        isInteracting = true
-                        fun xToPos(x: Float): Float =
-                            ((x / totalPx) * itemCount - 0.5f).coerceIn(0f, (itemCount - 1).toFloat())
-
-                        dragRatio = xToPos(down.position.x)
-                        var released = false
-                        while (!released) {
-                            val ev = awaitPointerEvent()
-                            val ch = ev.changes.firstOrNull() ?: break
-                            if (!ch.pressed) {
-                                released = true
-                                val finalIdx = ((ch.position.x / totalPx) * itemCount)
-                                    .toInt()
-                                    .coerceIn(0, itemCount - 1)
-                                val snapPos = dragRatio
-                                isInteracting = false
-                                scope.launch {
-                                    lensPos.snapTo(snapPos)
-                                    lensPos.animateTo(
-                                        finalIdx.toFloat(),
-                                        spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessMediumLow)
-                                    )
+                        val touchedIdx = ((down.position.x / totalPx) * itemCount)
+                            .toInt()
+                            .coerceIn(0, itemCount - 1)
+                        val startFraction = currentSelectedIdx.toFloat()
+                        val startedOnSelected = touchedIdx == currentSelectedIdx
+                        isHolding = true
+                        isDragging = false
+                        try {
+                            while (true) {
+                                val ev = awaitPointerEvent()
+                                val ch = ev.changes.firstOrNull() ?: break
+                                if (!ch.pressed) {
+                                    if (isDragging) {
+                                        val finalIdx = dragRatio.roundToInt().coerceIn(0, itemCount - 1)
+                                        val snapPos = dragRatio
+                                        isDragging = false
+                                        isHolding = false
+                                        scope.launch {
+                                            lensPos.snapTo(snapPos)
+                                            lensPos.animateTo(
+                                                finalIdx.toFloat(),
+                                                spring(dampingRatio = 0.84f, stiffness = Spring.StiffnessMediumLow)
+                                            )
+                                        }
+                                        if (finalIdx != currentSelectedIdx) {
+                                            currentOnSelect(finalIdx)
+                                        }
+                                    } else {
+                                        isHolding = false
+                                        if (touchedIdx != currentSelectedIdx) {
+                                            currentOnSelect(touchedIdx)
+                                        }
+                                    }
+                                    ch.consume()
+                                    break
+                                } else {
+                                    val dx = ch.position.x - down.position.x
+                                    if (!isDragging && abs(dx) > touchSlop) {
+                                        isDragging = true
+                                    }
+                                    if (isDragging) {
+                                        val nextRatio = if (startedOnSelected) {
+                                            val effectiveDx = dx - sign(dx) * touchSlop
+                                            startFraction + effectiveDx / slotPx
+                                        } else {
+                                            (ch.position.x / totalPx) * itemCount - 0.5f
+                                        }
+                                        dragRatio = nextRatio.coerceIn(0f, (itemCount - 1).toFloat())
+                                        val hoverIdx = dragRatio.roundToInt().coerceIn(0, itemCount - 1)
+                                        if (hoverIdx != currentSelectedIdx) {
+                                            currentOnSelect(hoverIdx)
+                                        }
+                                    }
+                                    ch.consume()
                                 }
-                                if (finalIdx != currentSelectedIdx) {
-                                    currentOnSelect(finalIdx)
-                                }
-                                ch.consume()
-                            } else {
-                                dragRatio = xToPos(ch.position.x)
-                                val hoverIdx = dragRatio.roundToInt().coerceIn(0, itemCount - 1)
-                                if (hoverIdx != currentSelectedIdx) {
-                                    currentOnSelect(hoverIdx)
-                                }
-                                ch.consume()
                             }
+                        } finally {
+                            isHolding = false
+                            isDragging = false
                         }
                     }
                 }
         ) {
             Box(
                 modifier = Modifier
-                    .offset(x = segW * activeFraction)
-                    .width(segW)
-                    .fillMaxHeight()
-                    .graphicsLayer {
-                        scaleX = lensScaleX
-                        scaleY = lensScaleY
+                    .layout { measurable, constraints ->
+                        val slotW = constraints.maxWidth.toFloat() / itemCount.coerceAtLeast(1)
+                        val leftPx = (slotW * activeFraction).roundToInt()
+                        val rightPx = (slotW * (activeFraction + 1f)).roundToInt()
+                        val lensW = (rightPx - leftPx + bloomPx * 2).coerceAtLeast(1)
+                        val lensH = (constraints.maxHeight + bloomPx * 2).coerceAtLeast(1)
+                        val placeable = measurable.measure(Constraints.fixed(lensW, lensH))
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.placeRelative(leftPx - bloomPx, -bloomPx)
+                        }
                     }
-                    .liquidGlassLensSurface(interactiveBoost = isInteracting || travelVel > 0.05f)
+                    .liquidGlassLensSurface(interactiveBoost = isHolding || isDragging || travelDist > 0.04f)
             )
 
             Row(modifier = Modifier.fillMaxSize()) {
@@ -664,14 +701,15 @@ fun HabitsBottomDock(
                 imageVector = if (proximity > 0.5f) tab.iconFilled else tab.iconOutline,
                 contentDescription = tab.label,
                 tint = if (proximity > 0.5f) HabitsColors.Primary else tint,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(17.dp)
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = tab.label,
                 style = MaterialTheme.typography.labelLarge,
                 color = tint,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

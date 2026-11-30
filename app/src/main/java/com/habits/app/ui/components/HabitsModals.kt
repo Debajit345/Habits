@@ -241,7 +241,7 @@ fun PermissionsAndAboutModal(
                                 .background(HabitsColors.InverseSurface)
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            Text("v1.0.2", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.InverseOnSurface)
+                            Text("v1.0.3", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HabitsColors.InverseOnSurface)
                         }
                     }
 
@@ -256,7 +256,7 @@ fun PermissionsAndAboutModal(
                     ) {
                         AboutRow("Creator", "Debajit Biswas")
                         HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))
-                        AboutRow("Version", "1.0.2 (Build 102)")
+                        AboutRow("Version", "1.0.3 (Build 103)")
                         HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))
                         AboutRow("Build Date", "Nov 30, 2026")
                         HorizontalDivider(color = HabitsColors.ContourMuted.copy(alpha = 0.6f))

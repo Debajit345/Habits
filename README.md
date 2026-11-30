@@ -81,8 +81,8 @@ app/src/main/
 
 ## Installation & Permissions
 
-1. Download **`Habits-v1.0.2-release.apk`** from [GitHub Releases](../../releases) (or from [`releases/Habits-v1.0.2-release.apk`](releases/Habits-v1.0.2-release.apk)).
-   - SHA-256: `a28026e7ea1b7d1544aa272d21f320f5cac7bd77d961145e4b06d9a0be1885cb`
+1. Download **`Habits-v1.0.3-release.apk`** from [GitHub Releases](../../releases) (or from [`releases/Habits-v1.0.3-release.apk`](releases/Habits-v1.0.3-release.apk)).
+   - SHA-256: `a33a8405430eb976e36bdb01fde62693a530edf51337cb28b1e746e266b4cbef`
 2. Install the APK on **Android 8.0+ (API 26+)**.
 3. On first launch, **Habits** automatically opens the setup dialog and verifies all **3 required** permissions before starting (no Accessibility Service or Battery exemption required, ensuring full compatibility with **Paytm**, PhonePe, Google Pay, and banking apps):
    - **Usage Access (Required)** — reads app foreground events & pickup counts (`PACKAGE_USAGE_STATS`)
