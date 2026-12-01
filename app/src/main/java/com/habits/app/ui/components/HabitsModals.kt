@@ -457,11 +457,10 @@ fun AppDetailModal(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .fillMaxHeight(frac)
-                                    .liquidGlassSurface(
-                                        shape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp),
-                                        tone = if (active) LiquidGlassTone.PRIMARY else LiquidGlassTone.REGULAR,
-                                        cornerRadiusDp = 6.dp,
-                                        interactiveBoost = active
+                                    .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                    .background(
+                                        if (active) HabitsColors.Primary
+                                        else Color.White.copy(alpha = 0.14f)
                                     )
                             )
                         }

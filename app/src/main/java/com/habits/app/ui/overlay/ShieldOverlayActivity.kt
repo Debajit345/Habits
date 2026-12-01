@@ -174,8 +174,6 @@ private fun ShieldOverlayScreen(
         LiquidGlassCard(
             cornerRadius = 28.dp,
             tone = if (isTurnedOff) LiquidGlassTone.DANGER else LiquidGlassTone.ELEVATED,
-            ambientLeftColor = if (isTurnedOff) HabitsColors.Error else HabitsColors.DiffractSky,
-            ambientRightColor = if (isTurnedOff) HabitsColors.DiffractAmber else HabitsColors.Primary,
             modifier = Modifier.padding(24.dp)
         ) {
             Column(

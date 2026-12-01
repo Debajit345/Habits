@@ -349,6 +349,8 @@ fun ShieldOffBanner(visible: Boolean) {
 private fun Modifier.liquidGlassLensSurface(
     interactiveBoost: Boolean,
     highRefraction: Boolean,
+    motionEnergy: Float,
+    motionDir: Float,
     touchOffset: Offset? = null
 ): Modifier =
     this.liquidGlassSurface(
@@ -356,14 +358,16 @@ private fun Modifier.liquidGlassLensSurface(
         tone = LiquidGlassTone.REGULAR,
         touchOffset = touchOffset,
         interactiveBoost = interactiveBoost,
-        refractionDp = if (highRefraction) 38.dp else 22.dp,
-        dispersionDp = if (highRefraction) 10.dp else 6.dp,
-        blurDp = if (highRefraction) 2.5.dp else 5.dp,
+        refractionDp = if (highRefraction) 40.dp else 22.dp,
+        dispersionDp = if (highRefraction) 14.dp else 8.dp,
+        blurDp = if (highRefraction) 2.5.dp else 4.dp,
         tintAlphaOverride = if (highRefraction) {
-            if (interactiveBoost) 0.14f else 0.09f
+            if (interactiveBoost) 0.11f else 0.06f
         } else {
-            if (interactiveBoost) 0.20f else 0.14f
-        }
+            if (interactiveBoost) 0.18f else 0.12f
+        },
+        motionEnergy = motionEnergy,
+        motionDir = motionDir
     )
 
 @Composable
@@ -429,6 +433,12 @@ private fun LiquidGlassSwitcherTrack(
     val activeFraction = (if (isDragging) dragRatio else lensPos.value)
         .coerceIn(0f, (itemCount - 1).coerceAtLeast(0).toFloat())
     val travelDist = abs(selectedIndex.toFloat() - activeFraction)
+    val motionDir = if (selectedIndex >= activeFraction) 1f else -1f
+    val motionEnergy by animateFloatAsState(
+        targetValue = (travelDist * 2.4f + if (isHolding || isDragging) 0.78f else 0f).coerceIn(0f, 1.5f),
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+        label = "lensMotion"
+    )
 
     // Uniform dp bloom around all 4 sides keeps the pill circular caps strictly concentric
     // with the outer bar ends across both 2-tab and 3-tab controls.
@@ -446,7 +456,7 @@ private fun LiquidGlassSwitcherTrack(
     val density = LocalDensity.current
     val touchSlop = LocalViewConfiguration.current.touchSlop
     // Keep outer box unclipped so the active optical lens blooms cleanly when held/dragged,
-    // while Child 0 captures live backdrop refraction (or subtle smoked glass for inline segmented tabs).
+    // while Child 0 captures live backdrop refraction without any dark backing shadow bar.
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
@@ -460,16 +470,17 @@ private fun LiquidGlassSwitcherTrack(
                         Modifier.liquidGlassSurface(
                             shape = CircleShape,
                             tone = trackTone,
-                            refractionDp = 28.dp,
-                            dispersionDp = 8.5.dp,
-                            blurDp = 3.5.dp,
-                            tintAlphaOverride = 0.10f
+                            refractionDp = 30.dp,
+                            dispersionDp = 12.dp,
+                            blurDp = 4.dp,
+                            tintAlphaOverride = 0.05f,
+                            motionEnergy = motionEnergy * 0.55f,
+                            motionDir = motionDir
                         )
                     } else {
                         Modifier
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.055f))
-                            .border(0.5.dp, Color.White.copy(alpha = 0.08f), CircleShape)
+                            .background(Color.White.copy(alpha = 0.06f))
                     }
                 )
         )
@@ -564,9 +575,14 @@ private fun LiquidGlassSwitcherTrack(
                             placeable.placeRelative(leftPx - bloomPx, -bloomPx)
                         }
                     }
+                    .graphicsLayer {
+                        scaleX = 1f + (motionEnergy * 0.04f)
+                    }
                     .liquidGlassLensSurface(
                         interactiveBoost = isHolding || isDragging || travelDist > 0.04f,
                         highRefraction = refractBackdropTrack,
+                        motionEnergy = motionEnergy,
+                        motionDir = motionDir,
                         touchOffset = pointerTouch?.let { pt ->
                             val leftPx = ((totalPx / itemCount.coerceAtLeast(1)) * activeFraction)
                             Offset(pt.x - leftPx + bloomPx, pt.y + bloomPx)
@@ -679,12 +695,11 @@ fun HabitsBottomDock(
         refractBackdropTrack = true,
         modifier = modifier
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .shadow(16.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.55f), spotColor = Color.Black.copy(alpha = 0.55f))
     ) { idx, activeFraction ->
         val tab = HabitsNavTab.entries[idx]
         val proximity = (1f - abs(activeFraction - idx)).coerceIn(0f, 1f)
         val tint by animateColorAsState(
-            targetValue = if (proximity > 0.5f) Color.White else HabitsColors.OnSurfaceVariant,
+            targetValue = if (proximity > 0.5f) Color.White else Color(0xFFBDC4D1),
             animationSpec = tween(140),
             label = "dockTint"
         )

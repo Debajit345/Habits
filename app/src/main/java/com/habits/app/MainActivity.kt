@@ -332,15 +332,6 @@ class MainActivity : FragmentActivity() {
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .fillMaxWidth()
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(
-                                                Color.Transparent,
-                                                HabitsColors.SurfaceCanvasBottom.copy(alpha = 0.08f),
-                                                HabitsColors.SurfaceCanvasBottom.copy(alpha = 0.22f)
-                                            )
-                                        )
-                                    )
                                     .navigationBarsPadding()
                             ) {
                                 HabitsBottomDock(

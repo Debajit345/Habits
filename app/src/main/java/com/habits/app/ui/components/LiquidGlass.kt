@@ -94,9 +94,9 @@ enum class LiquidGlassTone {
     DANGER
 }
 
-// Real-time GPU Backdrop Refraction + Chromatic Side Dispersion shader (API 33+):
+// Real-time GPU Backdrop Refraction + Chromatic Side Aberration shader (API 33+):
 // Pulls live background pixels inward from the curved sides via SDF meniscus normals,
-// splits R/G/B channels at the perimeter for physical light diffraction, and adds zero thick bevels.
+// splits R/G/B wavelengths dynamically along moving edges (no opaque/white bevel!), and keeps interiors luminous.
 private const val LIQUID_GLASS_REFRACT_AGSL = """
 uniform shader content;
 uniform float2 uGlassSize;
@@ -106,6 +106,8 @@ uniform float uRefractionPx;
 uniform float uDispersionPx;
 uniform float2 uTouch;
 uniform float uPressed;
+uniform float uMotion;
+uniform float uMotionDir;
 uniform float4 uTintColor;
 
 float sdRoundBox(float2 p, float2 b, float r) {
@@ -130,13 +132,15 @@ half4 main(float2 fragCoord) {
         ? normalize(max(q, 0.0) * sgn)
         : (q.x > q.y ? float2(sgn.x, 0.0) : float2(0.0, sgn.y));
 
-    float rimDepth = clamp(min(uGlassSize.x, uGlassSize.y) * 0.46, 14.0, 44.0);
+    float rimDepth = clamp(min(uGlassSize.x, uGlassSize.y) * 0.44, 14.0, 42.0);
     float t = clamp((-d) / rimDepth, 0.0, 1.0);
-    float edgeSlope = pow(1.0 - t, 1.75);
+    float edgeSlope = pow(1.0 - t, 1.80);
+    float activeEnergy = clamp(uMotion + uPressed * 0.85, 0.0, 1.6);
 
-    // Optical displacement bends pixels just outside the curved sides cleanly into the rim
-    float2 refractPull = n * (edgeSlope * uRefractionPx);
-    float2 centerLens = -p * (0.06 * (1.0 - edgeSlope));
+    // Pull surroundings inward along curved edge normal + subtle horizontal stretch when gliding
+    float2 motionShift = float2(uMotionDir * (14.0 * activeEnergy * edgeSlope), 0.0);
+    float2 refractPull = n * (edgeSlope * (uRefractionPx + 12.0 * activeEnergy)) + motionShift;
+    float2 centerLens = -p * (0.045 * (1.0 - edgeSlope));
 
     float2 toTouch = fragCoord - (uOriginOffset + uTouch);
     float touchDist = length(toTouch);
@@ -147,33 +151,45 @@ half4 main(float2 fragCoord) {
     float2 minBound = float2(1.0);
     float2 maxBound = max(uOriginOffset * 2.0 + uGlassSize - float2(1.0), minBound + float2(1.0));
 
-    // Side-weighted R/G/B prismatic dispersion along curved lateral/vertical edges
-    float2 disp = n * (edgeSlope * uDispersionPx);
+    // Wavelength-split RGB dispersion strongest on curved lateral edges and amplified by button movement
+    float2 disp = n * (edgeSlope * uDispersionPx * (1.0 + 1.85 * activeEnergy))
+                + float2(uMotionDir * 6.0 * activeEnergy * edgeSlope, 0.0);
     half3 rCol = content.eval(clamp(sampleCoord + disp, minBound, maxBound)).rgb;
     half4 gCol = content.eval(clamp(sampleCoord, minBound, maxBound));
     half3 bCol = content.eval(clamp(sampleCoord - disp, minBound, maxBound)).rgb;
     half3 refracted = half3(rCol.r, gCol.g, bCol.b);
 
-    // Subtle glass tint + real edge luminance boost from curved side light-gathering (no opaque bevel!)
-    float sideCurvature = pow(abs(n.x), 1.2) * 0.65 + 0.35;
-    float sideGather = edgeSlope * (0.30 * sideCurvature + 0.12);
-    half3 lifted = refracted * (1.06 + sideGather * 0.65);
-    half3 tinted = mix(lifted, uTintColor.rgb, uTintColor.a);
+    // Luminous crystal glass clarity (prevents pills from dulling down dark over dark slate)
+    half3 crystal = refracted * 1.18 + half3(0.040, 0.044, 0.052);
+    half3 tinted = mix(crystal, uTintColor.rgb, uTintColor.a);
 
-    float rimSpecular = pow(edgeSlope, 2.2) * (0.14 * sideCurvature + 0.05);
-    float touchGlow = touchWave * 0.14;
+    // True chromatic aberration along curved left/right optical edges (zero monochrome white bevel!)
+    float sideCurve = pow(abs(n.x), 0.90) * 0.78 + 0.22;
+    float rimBand = pow(edgeSlope, 2.35) * sideCurve;
+    float shiftSide = (n.x * (uMotionDir >= 0.0 ? 1.0 : -1.0));
+    float warmMask = clamp(0.5 + 0.5 * shiftSide, 0.0, 1.0);
+    float coolMask = 1.0 - warmMask;
 
-    half3 finalRgb = clamp(tinted + half3(rimSpecular + touchGlow), 0.0, 1.0);
+    half3 warmFringe = half3(1.0, 0.24, 0.48) * warmMask;
+    half3 coolFringe = half3(0.22, 0.80, 1.0) * coolMask;
+    half3 topMint = half3(0.20, 0.92, 0.52) * clamp(-n.y, 0.0, 1.0) * 0.35;
+    float chromaStrength = 0.22 + 0.58 * activeEnergy;
+    half3 chromaticEdge = (warmFringe + coolFringe + topMint) * (rimBand * chromaStrength);
+
+    float touchGlow = touchWave * 0.12;
+    half3 finalRgb = clamp(tinted + chromaticEdge + half3(touchGlow * 0.65, touchGlow * 0.9, touchGlow), 0.0, 1.0);
     return half4(finalRgb, 1.0);
 }
 """
 
-// Procedural side-diffraction Liquid Glass fallback for separate Dialog/Popup windows or inline pills
-// (no thick bevel; light concentrates organically along the curved side perimeter).
+// Procedural chromatic side-aberration Liquid Glass fallback (dialogs, inline switchers, and layer 0 buttons):
+// NO flat grey bevel — curved left & right edges split spectral wavelengths cleanly as buttons move/press.
 private const val LIQUID_GLASS_AGSL = """
 uniform float2 uSize;
 uniform float2 uTouch;
 uniform float uPressed;
+uniform float uMotion;
+uniform float uMotionDir;
 uniform float uCornerRadius;
 uniform float4 uTintColor;
 uniform float4 uAmbientA;
@@ -196,32 +212,40 @@ half4 main(float2 fragCoord) {
         ? normalize(max(q, 0.0) * sgn)
         : (q.x > q.y ? float2(sgn.x, 0.0) : float2(0.0, sgn.y));
 
-    float sideBand = smoothstep(-10.0, 0.0, d);
-    float horizontalSide = pow(abs(n.x), 1.35);
-    float leftSide = clamp(-n.x, 0.0, 1.0);
-    float rightSide = clamp(n.x, 0.0, 1.0);
+    float rimDepth = clamp(min(uSize.x, uSize.y) * 0.42, 8.0, 26.0);
+    float t = clamp((-d) / rimDepth, 0.0, 1.0);
+    float edgeSlope = pow(1.0 - t, 2.2);
+    float activeEnergy = clamp(uMotion + uPressed * 0.90, 0.0, 1.6);
 
-    float3 sideDiffract = uAmbientA.rgb * (0.20 * leftSide * sideBand)
-                        + uAmbientB.rgb * (0.20 * rightSide * sideBand)
-                        + float3(1.0) * (0.10 * horizontalSide * smoothstep(-2.0, 0.0, d));
+    float sideWeight = pow(abs(n.x), 0.95) * 0.78 + 0.22;
+    float rimMask = edgeSlope * sideWeight;
+
+    float shiftSide = n.x * (uMotionDir >= 0.0 ? 1.0 : -1.0);
+    float leftPol = clamp(0.5 - 0.5 * shiftSide, 0.0, 1.0);
+    float rightPol = 1.0 - leftPol;
+
+    half3 chromaSide = half3(0.24, 0.82, 1.0) * (leftPol * 0.34)
+                     + half3(1.0, 0.26, 0.52) * (rightPol * 0.34)
+                     + half3(uAmbientA.rgb) * 0.14;
+    float chromaBoost = (0.35 + 0.95 * activeEnergy);
 
     float distTouch = length(fragCoord - uTouch);
     float touchRadius = clamp(min(uSize.x, uSize.y) * 0.90, 24.0, 150.0);
     float touchGlow = exp(-distTouch / touchRadius) * uPressed;
 
-    float3 col = uTintColor.rgb + sideDiffract + mix(float3(1.0), uAmbientA.rgb, 0.35) * (0.20 * touchGlow);
-    float alpha = clamp(uTintColor.a + 0.08 * sideBand * horizontalSide + 0.08 * touchGlow, 0.0, 0.94);
+    float3 col = uTintColor.rgb + chromaSide * (rimMask * chromaBoost) + mix(float3(1.0), uAmbientA.rgb, 0.35) * (0.22 * touchGlow);
+    float alpha = clamp(uTintColor.a + rimMask * (0.22 + 0.30 * activeEnergy) + 0.10 * touchGlow, 0.0, 0.94);
     return half4(col * alpha, alpha);
 }
 """
 
 private fun toneTint(tone: LiquidGlassTone): Color = when (tone) {
-    LiquidGlassTone.REGULAR -> Color(0xFF1E222B).copy(alpha = 0.16f)
-    LiquidGlassTone.SURFACE -> Color(0xFF191B21).copy(alpha = 0.28f)
-    LiquidGlassTone.ELEVATED -> Color(0xFF1F222B).copy(alpha = 0.72f)
+    LiquidGlassTone.REGULAR -> Color(0xFF9EB4DC).copy(alpha = 0.09f)
+    LiquidGlassTone.SURFACE -> Color(0xFF282E3A).copy(alpha = 0.22f)
+    LiquidGlassTone.ELEVATED -> Color(0xFF1D2028).copy(alpha = 0.84f)
     LiquidGlassTone.PROMINENT -> Color(0xFFF6F7FB).copy(alpha = 0.96f)
-    LiquidGlassTone.PRIMARY -> Color(0xFF14522D).copy(alpha = 0.28f)
-    LiquidGlassTone.DANGER -> Color(0xFF701822).copy(alpha = 0.34f)
+    LiquidGlassTone.PRIMARY -> Color(0xFF196838).copy(alpha = 0.26f)
+    LiquidGlassTone.DANGER -> Color(0xFF8C202B).copy(alpha = 0.30f)
 }
 
 private fun toneAmbientA(tone: LiquidGlassTone, overrideA: Color?): Color = overrideA ?: when (tone) {
@@ -279,10 +303,12 @@ fun Modifier.liquidGlassSurface(
     interactiveBoost: Boolean = false,
     ambientLeftColor: Color? = null,
     ambientRightColor: Color? = null,
-    refractionDp: Dp = 26.dp,
-    dispersionDp: Dp = 8.dp,
-    blurDp: Dp = 4.dp,
-    tintAlphaOverride: Float? = null
+    refractionDp: Dp = 28.dp,
+    dispersionDp: Dp = 10.dp,
+    blurDp: Dp = 3.5.dp,
+    tintAlphaOverride: Float? = null,
+    motionEnergy: Float = 0f,
+    motionDir: Float = 1f
 ): Modifier {
     val baseTintRaw = toneTint(tone)
     val baseTint = if (tintAlphaOverride != null) baseTintRaw.copy(alpha = tintAlphaOverride) else baseTintRaw
@@ -300,7 +326,7 @@ fun Modifier.liquidGlassSurface(
         val refractShader = remember { RuntimeShader(LIQUID_GLASS_REFRACT_AGSL) }
         val glassLayer = rememberGraphicsLayer()
         var originInBackdrop by remember { mutableStateOf(Offset.Zero) }
-        val padPx = with(density) { 26.dp.toPx() }
+        val padPx = with(density) { 28.dp.toPx() }
         val refractPx = with(density) { refractionDp.toPx() }
         val dispPx = with(density) { dispersionDp.toPx() }
         val blurPx = with(density) { blurDp.toPx() }
@@ -324,10 +350,12 @@ fun Modifier.liquidGlassSurface(
                     refractShader.setFloatUniform("uGlassSize", w, h)
                     refractShader.setFloatUniform("uOriginOffset", pad.toFloat(), pad.toFloat())
                     refractShader.setFloatUniform("uCornerRadius", radiusPx)
-                    refractShader.setFloatUniform("uRefractionPx", refractPx + if (interactiveBoost) 8f else 0f)
-                    refractShader.setFloatUniform("uDispersionPx", dispPx + if (interactiveBoost) 2.5f else 0f)
+                    refractShader.setFloatUniform("uRefractionPx", refractPx)
+                    refractShader.setFloatUniform("uDispersionPx", dispPx)
                     refractShader.setFloatUniform("uTouch", touch.x, touch.y)
                     refractShader.setFloatUniform("uPressed", pressedFloat)
+                    refractShader.setFloatUniform("uMotion", motionEnergy)
+                    refractShader.setFloatUniform("uMotionDir", motionDir)
                     refractShader.setFloatUniform("uTintColor", baseTint.red, baseTint.green, baseTint.blue, baseTint.alpha)
 
                     val refractFx = AndroidRenderEffect.createRuntimeShaderEffect(refractShader, "content")
@@ -369,6 +397,8 @@ fun Modifier.liquidGlassSurface(
                         setFloatUniform("uSize", size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f))
                         setFloatUniform("uTouch", touch.x, touch.y)
                         setFloatUniform("uPressed", pressedFloat)
+                        setFloatUniform("uMotion", motionEnergy)
+                        setFloatUniform("uMotionDir", motionDir)
                         setFloatUniform("uCornerRadius", resolvedRadiusPx.coerceAtLeast(1f))
                         setFloatUniform("uTintColor", baseTint.red, baseTint.green, baseTint.blue, baseTint.alpha)
                         setFloatUniform("uAmbientA", ambA.red, ambA.green, ambA.blue, ambA.alpha)
@@ -382,9 +412,9 @@ fun Modifier.liquidGlassSurface(
 
             val fallbackBodyBrush = Brush.horizontalGradient(
                 listOf(
-                    ambA.copy(alpha = if (tone == LiquidGlassTone.PROMINENT) 0.04f else 0.11f),
+                    ambA.copy(alpha = if (tone == LiquidGlassTone.PROMINENT) 0.04f else 0.14f),
                     baseTint,
-                    ambB.copy(alpha = if (tone == LiquidGlassTone.PROMINENT) 0.04f else 0.11f)
+                    ambB.copy(alpha = if (tone == LiquidGlassTone.PROMINENT) 0.04f else 0.14f)
                 )
             )
             val touchGlowBrush = Brush.radialGradient(
@@ -405,7 +435,6 @@ fun Modifier.liquidGlassSurface(
                 }
             }
         }
-        .border(0.5.dp, hairlineOutlineBrush(tone, interactiveBoost), shape)
 }
 
 /**
@@ -430,6 +459,11 @@ fun Modifier.liquidGlassInteractive(
         animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium),
         label = "lgScale"
     )
+    val motionEnergy by animateFloatAsState(
+        targetValue = if (pressed && enabled) 1.0f else 0.08f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+        label = "lgMotion"
+    )
 
     return this
         .graphicsLayer {
@@ -444,7 +478,8 @@ fun Modifier.liquidGlassInteractive(
             touchOffset = touchPoint,
             interactiveBoost = pressed && enabled,
             ambientLeftColor = ambientLeftColor,
-            ambientRightColor = ambientRightColor
+            ambientRightColor = ambientRightColor,
+            motionEnergy = motionEnergy
         )
         .pointerInput(enabled) {
             if (!enabled) return@pointerInput
@@ -489,17 +524,7 @@ fun AppleInsetGroupedSection(
             .fillMaxWidth()
             .clip(shape)
             .background(tintColor)
-            .border(
-                0.6.dp,
-                Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.14f),
-                        Color.White.copy(alpha = 0.03f),
-                        Color.Transparent
-                    )
-                ),
-                shape
-            ),
+            .border(0.5.dp, Color.White.copy(alpha = 0.07f), shape),
         content = content
     )
 }
@@ -580,11 +605,11 @@ fun LiquidGlassCard(
         else -> HabitsColors.SurfaceContainerLow.copy(alpha = 0.88f)
     }
     val edgeTop = when (tone) {
-        LiquidGlassTone.PRIMARY -> HabitsColors.Primary.copy(alpha = 0.35f)
-        LiquidGlassTone.DANGER -> HabitsColors.Error.copy(alpha = 0.40f)
-        else -> (ambientLeftColor ?: Color.White).copy(alpha = 0.16f)
+        LiquidGlassTone.PRIMARY -> HabitsColors.Primary.copy(alpha = 0.25f)
+        LiquidGlassTone.DANGER -> HabitsColors.Error.copy(alpha = 0.28f)
+        else -> (ambientLeftColor ?: Color.White).copy(alpha = 0.07f)
     }
-    val edgeBottom = (ambientRightColor ?: Color.Transparent).copy(alpha = 0.08f)
+    val edgeBottom = (ambientRightColor ?: Color.Transparent).copy(alpha = 0.04f)
 
     Box(
         modifier = modifier
@@ -592,8 +617,8 @@ fun LiquidGlassCard(
             .clip(shape)
             .background(bg)
             .border(
-                0.6.dp,
-                Brush.verticalGradient(listOf(edgeTop, Color.White.copy(alpha = 0.04f), edgeBottom)),
+                0.5.dp,
+                Brush.verticalGradient(listOf(edgeTop, Color.Transparent, edgeBottom)),
                 shape
             )
     ) {
@@ -713,22 +738,24 @@ fun LiquidGlassIconButton(
         LiquidGlassTone.DANGER -> HabitsColors.Error
         else -> HabitsColors.OnSurface
     }
-    val bg = when (tone) {
-        LiquidGlassTone.PROMINENT -> Color.White.copy(alpha = 0.94f)
-        LiquidGlassTone.PRIMARY -> HabitsColors.Primary.copy(alpha = 0.16f)
-        LiquidGlassTone.DANGER -> HabitsColors.Error.copy(alpha = 0.18f)
-        else -> Color.White.copy(alpha = 0.10f)
-    }
     Box(
         modifier = modifier
             .size(size)
-            .appleTactilePress(onClick = onClick, enabled = enabled, pressScale = 0.88f)
-            .clip(CircleShape)
-            .background(bg)
-            .border(
-                0.6.dp,
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.Transparent)),
-                CircleShape
+            .then(
+                if (tone == LiquidGlassTone.PROMINENT) {
+                    Modifier
+                        .appleTactilePress(onClick = onClick, enabled = enabled, pressScale = 0.88f)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.96f))
+                } else {
+                    Modifier.liquidGlassInteractive(
+                        onClick = onClick,
+                        enabled = enabled,
+                        shape = CircleShape,
+                        tone = tone,
+                        pressScale = 0.88f
+                    )
+                }
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -763,35 +790,25 @@ fun LiquidGlassPillButton(
         animationSpec = tween(150),
         label = "pillFg"
     )
-    val bgBrush = when (tone) {
-        LiquidGlassTone.PROMINENT -> Brush.verticalGradient(listOf(Color.White, Color(0xFFE7EAEF)))
-        LiquidGlassTone.PRIMARY -> Brush.verticalGradient(
-            listOf(HabitsColors.Primary.copy(alpha = 0.22f), HabitsColors.Primary.copy(alpha = 0.14f))
-        )
-        LiquidGlassTone.DANGER -> Brush.verticalGradient(
-            listOf(HabitsColors.Error.copy(alpha = 0.24f), HabitsColors.Error.copy(alpha = 0.14f))
-        )
-        else -> Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.07f))
-        )
-    }
-    val rimColor = when (tone) {
-        LiquidGlassTone.PROMINENT -> Color.White
-        LiquidGlassTone.PRIMARY -> HabitsColors.Primary.copy(alpha = 0.42f)
-        LiquidGlassTone.DANGER -> HabitsColors.Error.copy(alpha = 0.42f)
-        else -> Color.White.copy(alpha = 0.16f)
-    }
-
     Row(
         modifier = modifier
             .defaultMinSize(minHeight = minHeight)
-            .appleTactilePress(onClick = onClick, enabled = enabled, pressScale = 0.96f)
-            .clip(shape)
-            .background(bgBrush)
-            .border(
-                0.7.dp,
-                Brush.verticalGradient(listOf(rimColor, Color.Transparent)),
-                shape
+            .then(
+                if (tone == LiquidGlassTone.PROMINENT) {
+                    Modifier
+                        .appleTactilePress(onClick = onClick, enabled = enabled, pressScale = 0.96f)
+                        .clip(shape)
+                        .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFE7EAEF))))
+                } else {
+                    Modifier.liquidGlassInteractive(
+                        onClick = onClick,
+                        enabled = enabled,
+                        shape = shape,
+                        tone = tone,
+                        cornerRadiusDp = cornerRadiusDp,
+                        pressScale = 0.96f
+                    )
+                }
             )
             .padding(contentPadding),
         horizontalArrangement = Arrangement.Center,
