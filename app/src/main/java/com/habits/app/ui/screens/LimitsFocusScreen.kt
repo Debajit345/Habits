@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -106,6 +107,7 @@ fun LimitsFocusScreen(
     onAddCustomSchedule: (String, Int, Int, Int, Map<String, EnforcementMethod>) -> Unit,
     onUpdateSchedule: (FocusScheduleEntity) -> Unit,
     onToggleSchedule: (Long, Boolean) -> Unit,
+    topContentPadding: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
     var rulesTab by remember { mutableIntStateOf(0) }
@@ -119,7 +121,7 @@ fun LimitsFocusScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 124.dp),
+            .padding(top = topContentPadding + 8.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         // 1. Open Apple Focus Hero Stage (borderless countdown over ambient canopy glow)

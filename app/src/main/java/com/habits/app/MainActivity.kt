@@ -22,28 +22,44 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Air
-import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -55,6 +71,8 @@ import com.habits.app.ui.components.DiffractionBackdrop
 import com.habits.app.ui.components.HabitsBottomDock
 import com.habits.app.ui.components.HabitsHeader
 import com.habits.app.ui.components.HabitsNavTab
+import com.habits.app.ui.components.LiquidGlassBackdropState
+import com.habits.app.ui.components.LocalLiquidGlassBackdrop
 import com.habits.app.ui.components.PermissionsAndAboutModal
 import com.habits.app.ui.components.ShieldOffBanner
 import com.habits.app.ui.components.UpdateAvailableModal
@@ -67,6 +85,7 @@ import com.habits.app.ui.viewmodel.HabitsViewModel
 import com.habits.app.ui.viewmodel.UpdateUiState
 import dagger.hilt.android.AndroidEntryPoint
 import androidx.fragment.app.FragmentActivity
+import kotlin.math.roundToInt
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
@@ -143,122 +162,193 @@ class MainActivity : FragmentActivity() {
                     label = "modalBackdropBlur"
                 )
 
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backdropBlurPx > 0.5f) {
-                                    renderEffect = AndroidRenderEffect.createBlurEffect(
-                                        backdropBlurPx,
-                                        backdropBlurPx,
-                                        Shader.TileMode.CLAMP
-                                    ).asComposeRenderEffect()
-                                }
-                            }
-                    ) {
-                        DiffractionBackdrop(boosted = uiState.diffractionBoost)
+                val backdropLayer = rememberGraphicsLayer()
+                val hostView = LocalView.current
+                var backdropRootOrigin by remember { mutableStateOf(Offset.Zero) }
+                val backdropState = remember(backdropLayer, hostView) {
+                    LiquidGlassBackdropState(
+                        layer = backdropLayer,
+                        hostView = hostView,
+                        rootOriginProvider = { backdropRootOrigin }
+                    )
+                }
 
-                        Scaffold(
-                            containerColor = Color.Transparent,
-                            contentColor = HabitsColors.OnSurface,
-                            topBar = {
-                                Column {
-                                    HabitsHeader(
-                                        allPermissionsGranted = uiState.permissions.allGranted,
-                                        shieldOn = uiState.shieldOn,
-                                        rightActionIcon = rightIcon,
-                                        rightActionDescription = rightDesc,
-                                        onOpenPermissions = { showPermsModal = true },
-                                        onToggleShield = {
-                                            if (!PermissionHelper.hasAll(applicationContext)) {
-                                                pendingPermsGate = true
-                                                showPermsModal = true
-                                            } else {
-                                                viewModel.toggleShield()
-                                            }
-                                        },
-                                        onRightAction = {
-                                            when (currentTab) {
-                                                HabitsNavTab.USAGE -> viewModel.toggleDiffractionBoost()
-                                                HabitsNavTab.LIMITS -> showHeaderBreathing = true
-                                                HabitsNavTab.CALENDAR -> preventedFilterMode = !preventedFilterMode
-                                            }
-                                        }
-                                    )
-                                    ShieldOffBanner(visible = !uiState.shieldOn)
+                val density = LocalDensity.current
+                val statusTopDp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                var headerHeightPx by remember { mutableIntStateOf(0) }
+                val topContentPadding = if (headerHeightPx > 0) {
+                    with(density) { headerHeightPx.toDp() }
+                } else {
+                    statusTopDp + 62.dp
+                }
+
+                CompositionLocalProvider(LocalLiquidGlassBackdrop provides backdropState) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backdropBlurPx > 0.5f) {
+                                        renderEffect = AndroidRenderEffect.createBlurEffect(
+                                            backdropBlurPx,
+                                            backdropBlurPx,
+                                            Shader.TileMode.CLAMP
+                                        ).asComposeRenderEffect()
+                                    }
                                 }
-                            },
-                            bottomBar = {
+                        ) {
+                            // Layer 0: Live Edge-to-Edge Content & Backdrop recorded into backdropLayer
+                            // (LocalLiquidGlassBackdrop is nulled inside Layer 0 to prevent any RenderNode cycle).
+                            CompositionLocalProvider(LocalLiquidGlassBackdrop provides null) {
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(
-                                            Brush.verticalGradient(
-                                                listOf(
-                                                    Color.Transparent,
-                                                    HabitsColors.SurfaceCanvasBottom.copy(alpha = 0.28f),
-                                                    HabitsColors.SurfaceCanvasBottom.copy(alpha = 0.50f)
+                                        .fillMaxSize()
+                                        .onGloballyPositioned { coords ->
+                                            backdropRootOrigin = coords.positionInWindow()
+                                        }
+                                        .drawWithContent {
+                                            backdropLayer.record(
+                                                density = this,
+                                                layoutDirection = layoutDirection,
+                                                size = IntSize(
+                                                    size.width.roundToInt().coerceAtLeast(1),
+                                                    size.height.roundToInt().coerceAtLeast(1)
                                                 )
+                                            ) {
+                                                this@drawWithContent.drawContent()
+                                            }
+                                            drawLayer(backdropLayer)
+                                        }
+                                ) {
+                                    DiffractionBackdrop(boosted = uiState.diffractionBoost)
+
+                                    AnimatedContent(
+                                        targetState = currentTab,
+                                        transitionSpec = {
+                                            val from = initialState.ordinal
+                                            val to = targetState.ordinal
+                                            val dir = if (to >= from) 1 else -1
+                                            (slideInHorizontally(spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)) { it / 10 * dir } +
+                                                scaleIn(initialScale = 0.985f, animationSpec = tween(220)) +
+                                                fadeIn(tween(180, delayMillis = 30))) togetherWith
+                                                (slideOutHorizontally(spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)) { -it / 10 * dir } +
+                                                    scaleOut(targetScale = 0.985f, animationSpec = tween(150)) +
+                                                    fadeOut(tween(110)))
+                                        },
+                                        label = "mainTabSwitch",
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                            .drawWithContent {
+                                                drawContent()
+                                                // Smooth Apple-style top edge feather so scrolling content softly dissolves below Habits with zero cut line
+                                                val h = size.height.coerceAtLeast(1f)
+                                                val fallbackHeaderPx = with(this) { (statusTopDp + 62.dp).toPx() }
+                                                val activeHeaderPx = if (headerHeightPx > 0) headerHeightPx.toFloat() else fallbackHeaderPx
+                                                val featherStart = (activeHeaderPx * 0.78f).coerceIn(0f, h * 0.40f)
+                                                val featherEnd = (activeHeaderPx + with(this) { 36.dp.toPx() }).coerceIn(featherStart + 1f, h * 0.60f)
+                                                drawRect(
+                                                    brush = Brush.verticalGradient(
+                                                        colorStops = arrayOf(
+                                                            0.0f to Color.Transparent,
+                                                            (featherStart / h) to Color.Transparent,
+                                                            (featherEnd / h) to Color.Black,
+                                                            1.0f to Color.Black
+                                                        ),
+                                                        startY = 0f,
+                                                        endY = h
+                                                    ),
+                                                    blendMode = BlendMode.DstIn
+                                                )
+                                            }
+                                            .alpha(if (uiState.shieldOn) 1f else 0.72f)
+                                    ) { tab ->
+                                        when (tab) {
+                                            HabitsNavTab.USAGE -> UsageDashboardScreen(
+                                                uiState = uiState,
+                                                onUpdateDailyGoal = viewModel::updateDailyGoal,
+                                                onDismissInsight = viewModel::dismissInsightToday,
+                                                onNavigateToLimits = { currentTab = HabitsNavTab.LIMITS },
+                                                topContentPadding = topContentPadding
+                                            )
+                                            HabitsNavTab.LIMITS -> LimitsFocusScreen(
+                                                uiState = uiState,
+                                                onToggleFocus = viewModel::toggleFocusSession,
+                                                onSetFocusDuration = viewModel::setFocusDuration,
+                                                onAdjustRuleLimit = viewModel::adjustRuleLimit,
+                                                onToggleRuleEnabled = viewModel::toggleRuleEnabled,
+                                                onSetRuleMethod = viewModel::setRuleMethod,
+                                                onCycleNotifSeverity = viewModel::cycleRuleNotifSeverity,
+                                                onToggleAllTimeApp = viewModel::toggleAllTimeApp,
+                                                onAddCustomSchedule = viewModel::addCustomSchedule,
+                                                onUpdateSchedule = viewModel::updateSchedule,
+                                                onToggleSchedule = viewModel::toggleSchedule,
+                                                topContentPadding = topContentPadding
+                                            )
+                                            HabitsNavTab.CALENDAR -> UsageCalendarScreen(
+                                                uiState = uiState,
+                                                preventedFilterMode = preventedFilterMode,
+                                                onStepMonth = viewModel::stepCalendarMonth,
+                                                topContentPadding = topContentPadding
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Layer 1: Floating Liquid Glass Navigation & Control Chrome (refracts live Layer 0 pixels)
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .fillMaxWidth()
+                                    .onSizeChanged { headerHeightPx = it.height }
+                            ) {
+                                HabitsHeader(
+                                    allPermissionsGranted = uiState.permissions.allGranted,
+                                    shieldOn = uiState.shieldOn,
+                                    rightActionIcon = rightIcon,
+                                    rightActionDescription = rightDesc,
+                                    onOpenPermissions = { showPermsModal = true },
+                                    onToggleShield = {
+                                        if (!PermissionHelper.hasAll(applicationContext)) {
+                                            pendingPermsGate = true
+                                            showPermsModal = true
+                                        } else {
+                                            viewModel.toggleShield()
+                                        }
+                                    },
+                                    onRightAction = {
+                                        when (currentTab) {
+                                            HabitsNavTab.USAGE -> viewModel.toggleDiffractionBoost()
+                                            HabitsNavTab.LIMITS -> showHeaderBreathing = true
+                                            HabitsNavTab.CALENDAR -> preventedFilterMode = !preventedFilterMode
+                                        }
+                                    }
+                                )
+                                ShieldOffBanner(visible = !uiState.shieldOn)
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                Color.Transparent,
+                                                HabitsColors.SurfaceCanvasBottom.copy(alpha = 0.08f),
+                                                HabitsColors.SurfaceCanvasBottom.copy(alpha = 0.22f)
                                             )
                                         )
-                                        .navigationBarsPadding()
-                                ) {
-                                    HabitsBottomDock(
-                                        selectedTab = currentTab,
-                                        onSelect = { tab -> currentTab = tab }
                                     )
-                                }
-                            }
-                        ) { innerPadding ->
-                            AnimatedContent(
-                                targetState = currentTab,
-                                transitionSpec = {
-                                    val from = initialState.ordinal
-                                    val to = targetState.ordinal
-                                    val dir = if (to >= from) 1 else -1
-                                    (slideInHorizontally(spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)) { it / 10 * dir } +
-                                        scaleIn(initialScale = 0.985f, animationSpec = tween(220)) +
-                                        fadeIn(tween(180, delayMillis = 30))) togetherWith
-                                        (slideOutHorizontally(spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)) { -it / 10 * dir } +
-                                            scaleOut(targetScale = 0.985f, animationSpec = tween(150)) +
-                                            fadeOut(tween(110)))
-                                },
-                                label = "mainTabSwitch",
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(top = innerPadding.calculateTopPadding())
-                                    .alpha(if (uiState.shieldOn) 1f else 0.72f)
-                            ) { tab ->
-                                when (tab) {
-                                    HabitsNavTab.USAGE -> UsageDashboardScreen(
-                                        uiState = uiState,
-                                        onUpdateDailyGoal = viewModel::updateDailyGoal,
-                                        onDismissInsight = viewModel::dismissInsightToday,
-                                        onNavigateToLimits = { currentTab = HabitsNavTab.LIMITS }
-                                    )
-                                    HabitsNavTab.LIMITS -> LimitsFocusScreen(
-                                        uiState = uiState,
-                                        onToggleFocus = viewModel::toggleFocusSession,
-                                        onSetFocusDuration = viewModel::setFocusDuration,
-                                        onAdjustRuleLimit = viewModel::adjustRuleLimit,
-                                        onToggleRuleEnabled = viewModel::toggleRuleEnabled,
-                                        onSetRuleMethod = viewModel::setRuleMethod,
-                                        onCycleNotifSeverity = viewModel::cycleRuleNotifSeverity,
-                                        onToggleAllTimeApp = viewModel::toggleAllTimeApp,
-                                        onAddCustomSchedule = viewModel::addCustomSchedule,
-                                        onUpdateSchedule = viewModel::updateSchedule,
-                                        onToggleSchedule = viewModel::toggleSchedule
-                                    )
-                                    HabitsNavTab.CALENDAR -> UsageCalendarScreen(
-                                        uiState = uiState,
-                                        preventedFilterMode = preventedFilterMode,
-                                        onStepMonth = viewModel::stepCalendarMonth
-                                    )
-                                }
+                                    .navigationBarsPadding()
+                            ) {
+                                HabitsBottomDock(
+                                    selectedTab = currentTab,
+                                    onSelect = { tab -> currentTab = tab }
+                                )
                             }
                         }
-                    }
 
                     if (showPermsModal) {
                         PermissionsAndAboutModal(
@@ -297,6 +387,7 @@ class MainActivity : FragmentActivity() {
                             onOpenFiveMin = { showHeaderBreathing = false }
                         )
                     }
+                }
                 }
             }
         }

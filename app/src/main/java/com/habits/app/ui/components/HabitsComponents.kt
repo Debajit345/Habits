@@ -239,8 +239,8 @@ fun HabitsHeader(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            HabitsColors.Surface.copy(alpha = 0.86f),
-                            HabitsColors.Surface.copy(alpha = 0.62f),
+                            HabitsColors.SurfaceCanvasTop.copy(alpha = 0.72f),
+                            HabitsColors.SurfaceCanvasTop.copy(alpha = 0.28f),
                             Color.Transparent
                         )
                     )
@@ -320,7 +320,11 @@ fun ShieldOffBanner(visible: Boolean) {
                     shape = RoundedCornerShape(18.dp),
                     tone = LiquidGlassTone.DANGER,
                     cornerRadiusDp = 18.dp,
-                    interactiveBoost = true
+                    interactiveBoost = true,
+                    refractionDp = 18.dp,
+                    dispersionDp = 5.dp,
+                    blurDp = 8.dp,
+                    tintAlphaOverride = 0.34f
                 )
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -341,15 +345,25 @@ fun ShieldOffBanner(visible: Boolean) {
     }
 }
 
+@Composable
 private fun Modifier.liquidGlassLensSurface(
     interactiveBoost: Boolean,
+    highRefraction: Boolean,
     touchOffset: Offset? = null
 ): Modifier =
     this.liquidGlassSurface(
         shape = CircleShape,
         tone = LiquidGlassTone.REGULAR,
         touchOffset = touchOffset,
-        interactiveBoost = interactiveBoost
+        interactiveBoost = interactiveBoost,
+        refractionDp = if (highRefraction) 38.dp else 22.dp,
+        dispersionDp = if (highRefraction) 10.dp else 6.dp,
+        blurDp = if (highRefraction) 2.5.dp else 5.dp,
+        tintAlphaOverride = if (highRefraction) {
+            if (interactiveBoost) 0.14f else 0.09f
+        } else {
+            if (interactiveBoost) 0.20f else 0.14f
+        }
     )
 
 @Composable
@@ -365,6 +379,7 @@ fun LiquidSegmentedTabs(
         onSelect = onSelect,
         barHeight = 44.dp,
         trackTone = LiquidGlassTone.SURFACE,
+        refractBackdropTrack = false,
         modifier = modifier
     ) { idx, activeFraction ->
         val proximity = (1f - abs(activeFraction - idx)).coerceIn(0f, 1f)
@@ -389,6 +404,7 @@ private fun LiquidGlassSwitcherTrack(
     onSelect: (Int) -> Unit,
     barHeight: androidx.compose.ui.unit.Dp,
     trackTone: LiquidGlassTone,
+    refractBackdropTrack: Boolean,
     modifier: Modifier = Modifier,
     itemContent: @Composable androidx.compose.foundation.layout.RowScope.(index: Int, activeFraction: Float) -> Unit
 ) {
@@ -429,37 +445,43 @@ private fun LiquidGlassSwitcherTrack(
 
     val density = LocalDensity.current
     val touchSlop = LocalViewConfiguration.current.touchSlop
-    // Outer track uses frosted Liquid Glass so surrounding elements subtly illuminate the bar
-    // while keeping the box unclipped so the active optical lens blooms symmetrically beyond it.
+    // Keep outer box unclipped so the active optical lens blooms cleanly when held/dragged,
+    // while Child 0 captures live backdrop refraction (or subtle smoked glass for inline segmented tabs).
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(barHeight)
-            .drawWithCache {
-                val r = size.height * 0.5f
-                val bgBrush = Brush.verticalGradient(
-                    listOf(
-                        HabitsColors.SurfaceContainerHigh.copy(alpha = 0.58f),
-                        HabitsColors.SurfaceContainerLow.copy(alpha = if (trackTone == LiquidGlassTone.ELEVATED) 0.68f else 0.52f)
-                    )
-                )
-                onDrawBehind {
-                    drawRoundRect(
-                        brush = bgBrush,
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r)
-                    )
-                }
-            }
-            .border(1.dp, glassBorderBrush(highlighted = true), CircleShape)
-            .padding(4.dp)
     ) {
-        val totalPx = with(density) { maxWidth.toPx().coerceAtLeast(1f) }
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .then(
+                    if (refractBackdropTrack) {
+                        Modifier.liquidGlassSurface(
+                            shape = CircleShape,
+                            tone = trackTone,
+                            refractionDp = 28.dp,
+                            dispersionDp = 8.5.dp,
+                            blurDp = 3.5.dp,
+                            tintAlphaOverride = 0.10f
+                        )
+                    } else {
+                        Modifier
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.055f))
+                            .border(0.5.dp, Color.White.copy(alpha = 0.08f), CircleShape)
+                    }
+                )
+        )
+
+        val totalPx = with(density) { (maxWidth - 8.dp).coerceAtLeast(1.dp).toPx() }
         val slotPx = (totalPx / itemCount.coerceAtLeast(1)).coerceAtLeast(1f)
         val bloomPx = with(density) { bloomDp.toPx().roundToInt().coerceAtLeast(0) }
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(4.dp)
                 .pointerInput(itemCount, totalPx, touchSlop) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -544,6 +566,7 @@ private fun LiquidGlassSwitcherTrack(
                     }
                     .liquidGlassLensSurface(
                         interactiveBoost = isHolding || isDragging || travelDist > 0.04f,
+                        highRefraction = refractBackdropTrack,
                         touchOffset = pointerTouch?.let { pt ->
                             val leftPx = ((totalPx / itemCount.coerceAtLeast(1)) * activeFraction)
                             Offset(pt.x - leftPx + bloomPx, pt.y + bloomPx)
@@ -653,6 +676,7 @@ fun HabitsBottomDock(
         onSelect = { idx -> onSelect(HabitsNavTab.entries[idx]) },
         barHeight = 56.dp,
         trackTone = LiquidGlassTone.REGULAR,
+        refractBackdropTrack = true,
         modifier = modifier
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .shadow(16.dp, CircleShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.55f), spotColor = Color.Black.copy(alpha = 0.55f))

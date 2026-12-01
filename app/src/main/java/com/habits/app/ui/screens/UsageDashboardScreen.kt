@@ -113,6 +113,7 @@ fun UsageDashboardScreen(
     onUpdateDailyGoal: (Int) -> Unit,
     onDismissInsight: () -> Unit,
     onNavigateToLimits: () -> Unit,
+    topContentPadding: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
     var chartTab by remember { mutableIntStateOf(0) }
@@ -137,7 +138,7 @@ fun UsageDashboardScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 124.dp),
+            .padding(top = topContentPadding + 8.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         // 1. Open Apple-style Hero Screen Time Stage (borderless typography over ambient sky/mint glow)

@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.habits.app.domain.usage.CalendarDayRecord
@@ -63,6 +64,7 @@ fun UsageCalendarScreen(
     uiState: HabitsUiState,
     preventedFilterMode: Boolean,
     onStepMonth: (Long) -> Unit,
+    topContentPadding: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
     val days = uiState.calendarDays
@@ -100,7 +102,7 @@ fun UsageCalendarScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 124.dp),
+            .padding(top = topContentPadding + 8.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         // 1. Open Month Header + Lightweight Stepper Controls
