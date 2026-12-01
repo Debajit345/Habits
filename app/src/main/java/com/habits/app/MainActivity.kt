@@ -165,13 +165,13 @@ class MainActivity : FragmentActivity() {
                             topBar = {
                                 Column {
                                     HabitsHeader(
-                                        grantedPermCount = uiState.permissions.grantedCount,
+                                        allPermissionsGranted = uiState.permissions.allGranted,
                                         shieldOn = uiState.shieldOn,
                                         rightActionIcon = rightIcon,
                                         rightActionDescription = rightDesc,
                                         onOpenPermissions = { showPermsModal = true },
                                         onToggleShield = {
-                                            if (!uiState.shieldOn && !PermissionHelper.hasAll(applicationContext)) {
+                                            if (!PermissionHelper.hasAll(applicationContext)) {
                                                 pendingPermsGate = true
                                                 showPermsModal = true
                                             } else {

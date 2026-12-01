@@ -97,24 +97,17 @@ fun PermissionsAndAboutModal(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "HABITS · ANDROID SETUP",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = HabitsColors.Primary
-                    )
-                    Text(
-                        text = if (tabIndex == 0) {
-                            if (requireVerification) "Verify 3 Permissions" else "Required Permissions"
-                        } else {
-                            "About Habits"
-                        },
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = HabitsColors.OnSurface
-                    )
-                }
+                Text(
+                    text = if (tabIndex == 0) {
+                        if (requireVerification) "Verify Permissions" else "Required Permissions"
+                    } else {
+                        "About Habits"
+                    },
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = HabitsColors.OnSurface
+                )
                 if (!requireVerification) {
                     LiquidGlassCloseButton(onClick = onDismiss, size = 34.dp)
                 }
@@ -172,15 +165,6 @@ fun PermissionsAndAboutModal(
                         }
                     }
 
-                    LiquidGlassInnerWell {
-                        Text("PAYMENT & PRIVACY SAFE", style = MaterialTheme.typography.labelSmall, color = HabitsColors.Primary)
-                        Text(
-                            "Payment & UPI apps (Paytm, PhonePe, Google Pay, banking apps) are always excluded from blocks and overlays. All logs stay 100% on-device.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = HabitsColors.OnSurfaceVariant
-                        )
-                    }
-
                     LiquidGlassPillButton(
                         onClick = {
                             when {
@@ -194,8 +178,8 @@ fun PermissionsAndAboutModal(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            if (permState.allGranted) "All 3 Permissions Verified · Continue"
-                            else "Grant Next Permission (${permState.grantedCount}/3)"
+                            if (permState.allGranted) "All Permissions Verified · Continue"
+                            else "Grant Next Permission"
                         )
                     }
                 } else {
@@ -224,7 +208,7 @@ fun PermissionsAndAboutModal(
                         HorizontalDivider(color = HabitsColors.ContourMuted)
                         AboutRow("Version", "${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})")
                         HorizontalDivider(color = HabitsColors.ContourMuted)
-                        AboutRow("Build Date", "Nov 30, 2026")
+                        AboutRow("Build Date", "Dec 01, 2026")
                         HorizontalDivider(color = HabitsColors.ContourMuted)
                         AboutRow("Target Platform", "Android 15+")
                     }
@@ -260,15 +244,6 @@ fun PermissionsAndAboutModal(
                                 }
                             )
                         }
-                    }
-
-                    LiquidGlassInnerWell(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("DESIGN & ARCHITECTURE", style = MaterialTheme.typography.labelSmall, color = HabitsColors.Primary)
-                        Text(
-                            "Graphite grey Apple-inspired spatial glass UI combining optical refraction, breathing friction, hard app blocks, scheduled focus windows, and usage heatmaps.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = HabitsColors.OnSurfaceVariant
-                        )
                     }
                 }
             }

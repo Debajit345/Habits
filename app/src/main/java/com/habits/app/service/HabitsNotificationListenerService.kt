@@ -13,6 +13,7 @@ import com.habits.app.data.prefs.HabitsPrefsStore
 import com.habits.app.domain.limiter.RuleEvaluator
 import com.habits.app.domain.limiter.RulesRepository
 import com.habits.app.domain.usage.UsageRepository
+import com.habits.app.util.PermissionHelper
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -85,7 +86,7 @@ class HabitsNotificationListenerService : NotificationListenerService() {
 
     private suspend fun sweepActiveNotifications() {
         val current = runCatching { activeNotifications }.getOrNull() ?: return
-        if (!prefs.shieldEnabled) return
+        if (!prefs.shieldEnabled || !PermissionHelper.hasAll(this)) return
         for (sbn in current) {
             if (shouldIgnoreSystemOrOwn(sbn)) continue
             if (isPackageNotificationBlocked(sbn.packageName)) {
@@ -105,7 +106,7 @@ class HabitsNotificationListenerService : NotificationListenerService() {
     }
 
     private suspend fun isPackageNotificationBlocked(pkg: String): Boolean {
-        if (!prefs.shieldEnabled) return false
+        if (!prefs.shieldEnabled || !PermissionHelper.hasAll(this)) return false
         val now = System.currentTimeMillis()
         val focusActive = prefs.isFocusRunning && prefs.focusEndEpochMs > now
         if (focusActive) return true

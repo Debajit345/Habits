@@ -129,7 +129,7 @@ class HabitsViewModel @Inject constructor(
 
         HabitsUiState(
             permissions = perms,
-            shieldOn = shield,
+            shieldOn = shield && perms.allGranted,
             diffractionBoost = boost,
             dailyGoalMinutes = goal,
             insightDismissedToday = dismissed,
@@ -185,10 +185,15 @@ class HabitsViewModel @Inject constructor(
     }
 
     fun toggleShield() {
+        if (!PermissionHelper.hasAll(context)) {
+            HabitsShieldService.stop(context)
+            HabitsNotificationListenerService.requestSweep(context)
+            return
+        }
         val next = !prefs.shieldEnabled
         prefs.shieldEnabled = next
         shieldFlow.value = next
-        if (next && PermissionHelper.hasAll(context)) HabitsShieldService.start(context) else HabitsShieldService.stop(context)
+        if (next) HabitsShieldService.start(context) else HabitsShieldService.stop(context)
         HabitsNotificationListenerService.requestSweep(context)
     }
 

@@ -223,7 +223,7 @@ fun HabitsWordmark(modifier: Modifier = Modifier) {
 
 @Composable
 fun HabitsHeader(
-    grantedPermCount: Int,
+    allPermissionsGranted: Boolean,
     shieldOn: Boolean,
     rightActionIcon: ImageVector,
     rightActionDescription: String,
@@ -231,6 +231,7 @@ fun HabitsHeader(
     onToggleShield: () -> Unit,
     onRightAction: () -> Unit
 ) {
+    val shieldActive = shieldOn && allPermissionsGranted
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
@@ -253,33 +254,12 @@ fun HabitsHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
+                Box(
                     modifier = Modifier
-                        .liquidGlassInteractive(
-                            onClick = onOpenPermissions,
-                            shape = CircleShape,
-                            tone = LiquidGlassTone.REGULAR,
-                            pressScale = 1.035f
-                        )
-                        .padding(start = 14.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .appleTactilePress(onClick = onOpenPermissions, pressScale = 0.96f)
+                        .padding(vertical = 4.dp, horizontal = 2.dp)
                 ) {
                     HabitsWordmark()
-                    Box(
-                        modifier = Modifier
-                            .liquidGlassSurface(
-                                shape = CircleShape,
-                                tone = if (grantedPermCount == 3) LiquidGlassTone.PRIMARY else LiquidGlassTone.PROMINENT
-                            )
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "$grantedPermCount/3",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (grantedPermCount == 3) Color.White else HabitsColors.InverseOnSurface
-                        )
-                    }
                 }
 
                 Row(
@@ -291,7 +271,7 @@ fun HabitsHeader(
                             .liquidGlassInteractive(
                                 onClick = onToggleShield,
                                 shape = CircleShape,
-                                tone = if (shieldOn) LiquidGlassTone.REGULAR else LiquidGlassTone.DANGER,
+                                tone = if (shieldActive) LiquidGlassTone.REGULAR else LiquidGlassTone.DANGER,
                                 pressScale = 1.05f
                             )
                             .padding(horizontal = 13.dp, vertical = 8.dp),
@@ -302,12 +282,12 @@ fun HabitsHeader(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(if (shieldOn) HabitsColors.Primary else HabitsColors.Error)
+                                .background(if (shieldActive) HabitsColors.Primary else HabitsColors.Error)
                         )
                         Text(
-                            text = if (shieldOn) "Shield On" else "Shield Off",
+                            text = if (shieldActive) "Shield On" else "Shield Off",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (shieldOn) HabitsColors.OnSurface else HabitsColors.OnErrorContainer
+                            color = if (shieldActive) HabitsColors.OnSurface else HabitsColors.OnErrorContainer
                         )
                     }
 
