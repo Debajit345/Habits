@@ -301,8 +301,15 @@ fun HabitsHeader(
                         )
                         Text(
                             text = if (shieldActive) "Shield On" else "Shield Off",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (shieldActive) HabitsColors.OnSurface else HabitsColors.OnErrorContainer
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                shadow = androidx.compose.ui.graphics.Shadow(
+                                    color = Color.Black.copy(alpha = 0.68f),
+                                    offset = Offset(0f, 1.5f),
+                                    blurRadius = 6f
+                                )
+                            ),
+                            color = if (shieldActive) Color.White else HabitsColors.OnErrorContainer,
+                            modifier = Modifier.chromaticForegroundText(shiftDp = 1.05.dp)
                         )
                     }
 
@@ -338,8 +345,9 @@ fun ShieldOffBanner(visible: Boolean) {
                     interactiveBoost = true,
                     refractionHeightDp = 12.dp,
                     refractionAmountDp = 18.dp,
-                    blurDp = 5.dp,
-                    tintAlphaOverride = 0.26f,
+                    interiorBlurDp = 12.dp,
+                    tintAlphaOverride = 0.48f,
+                    chromaticStrength = 0.90f,
                     highlightAlpha = 0.35f
                 )
                 .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -370,35 +378,26 @@ private fun Modifier.liquidGlassLensSurface(
     touchOffset: Offset? = null
 ): Modifier {
     val active = pressProgress > 0.02f
-    val restPillColor = Color.White.copy(alpha = 0.13f * (1f - pressProgress * 0.65f))
     if (!refractBackdropTrack) {
         return this
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = lerp(0.14f, 0.20f, pressProgress)))
+            .background(Color.White.copy(alpha = lerp(0.14f, 0.22f, pressProgress)))
     }
-    return this
-        .clip(CircleShape)
-        .background(restPillColor)
-        .then(
-            if (active) {
-                Modifier.liquidGlassSurface(
-                    shape = CircleShape,
-                    tone = LiquidGlassTone.REGULAR,
-                    touchOffset = touchOffset,
-                    interactiveBoost = true,
-                    refractionHeightDp = 11.dp * pressProgress,
-                    refractionAmountDp = 15.dp * pressProgress,
-                    blurDp = 0.dp,
-                    tintAlphaOverride = 0.03f,
-                    chromaticAberration = true,
-                    highlightAlpha = 0.62f * pressProgress,
-                    extraBackdropLayer = tabsBackdropLayer,
-                    extraBackdropOriginInBackdrop = tabsOriginInBackdrop
-                )
-            } else {
-                Modifier
-            }
-        )
+    return this.liquidGlassSurface(
+        shape = CircleShape,
+        tone = LiquidGlassTone.REGULAR,
+        touchOffset = touchOffset,
+        interactiveBoost = active,
+        refractionHeightDp = lerp(9f, 13.5f, pressProgress).dp,
+        refractionAmountDp = lerp(13f, 20f, pressProgress).dp,
+        interiorBlurDp = lerp(11f, 2.5f, pressProgress).dp,
+        tintColorOverride = Color(0xFF28303F),
+        tintAlphaOverride = lerp(0.46f, 0.22f, pressProgress),
+        chromaticStrength = lerp(0.90f, 1.45f, pressProgress),
+        highlightAlpha = lerp(0.32f, 0.72f, pressProgress),
+        extraBackdropLayer = if (active) tabsBackdropLayer else null,
+        extraBackdropOriginInBackdrop = tabsOriginInBackdrop
+    )
 }
 
 @Composable
@@ -496,11 +495,12 @@ private fun LiquidGlassSwitcherTrack(
                         Modifier.liquidGlassSurface(
                             shape = CircleShape,
                             tone = trackTone,
-                            refractionHeightDp = 20.dp,
+                            refractionHeightDp = 18.dp,
                             refractionAmountDp = 22.dp,
-                            blurDp = 7.dp,
-                            tintAlphaOverride = 0.28f,
-                            chromaticAberration = false,
+                            interiorBlurDp = 14.dp,
+                            tintColorOverride = Color(0xFF0E1117),
+                            tintAlphaOverride = 0.58f,
+                            chromaticStrength = 0.92f,
                             highlightAlpha = 0.34f
                         )
                     } else {
@@ -777,10 +777,12 @@ fun HabitsBottomDock(
             label = "dockItemScale"
         )
         Row(
-            modifier = Modifier.graphicsLayer {
-                scaleX = itemScale
-                scaleY = itemScale
-            },
+            modifier = Modifier
+                .chromaticForegroundText(shiftDp = 1.15.dp)
+                .graphicsLayer {
+                    scaleX = itemScale
+                    scaleY = itemScale
+                },
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -793,8 +795,14 @@ fun HabitsBottomDock(
             Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = tab.label,
-                style = MaterialTheme.typography.labelLarge,
-                color = tint,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    shadow = androidx.compose.ui.graphics.Shadow(
+                        color = Color.Black.copy(alpha = 0.70f),
+                        offset = Offset(0f, 1.5f),
+                        blurRadius = 6f
+                    )
+                ),
+                color = if (proximity > 0.5f) Color.White else tint,
                 maxLines = 1,
                 softWrap = false
             )
