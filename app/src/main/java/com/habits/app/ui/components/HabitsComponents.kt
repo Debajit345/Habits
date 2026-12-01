@@ -64,21 +64,29 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.cos
@@ -140,9 +148,16 @@ fun DiffractionBackdrop(
         )
         drawRect(
             brush = Brush.radialGradient(
-                listOf(HabitsColors.DiffractMagenta.copy(alpha = 0.055f * alphaScale), Color.Transparent),
-                center = Offset(w * 0.50f, h * 0.92f),
-                radius = w * 0.88f
+                listOf(HabitsColors.DiffractSky.copy(alpha = 0.085f * alphaScale), Color.Transparent),
+                center = Offset(w * 0.22f, h * 0.90f),
+                radius = w * 0.85f
+            )
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                listOf(HabitsColors.Primary.copy(alpha = 0.075f * alphaScale), Color.Transparent),
+                center = Offset(w * 0.78f, h * 0.92f),
+                radius = w * 0.85f
             )
         )
     }
@@ -321,10 +336,11 @@ fun ShieldOffBanner(visible: Boolean) {
                     tone = LiquidGlassTone.DANGER,
                     cornerRadiusDp = 18.dp,
                     interactiveBoost = true,
-                    refractionDp = 18.dp,
-                    dispersionDp = 5.dp,
-                    blurDp = 8.dp,
-                    tintAlphaOverride = 0.34f
+                    refractionHeightDp = 12.dp,
+                    refractionAmountDp = 18.dp,
+                    blurDp = 5.dp,
+                    tintAlphaOverride = 0.26f,
+                    highlightAlpha = 0.35f
                 )
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -347,28 +363,43 @@ fun ShieldOffBanner(visible: Boolean) {
 
 @Composable
 private fun Modifier.liquidGlassLensSurface(
-    interactiveBoost: Boolean,
-    highRefraction: Boolean,
-    motionEnergy: Float,
-    motionDir: Float,
+    pressProgress: Float,
+    refractBackdropTrack: Boolean,
+    tabsBackdropLayer: androidx.compose.ui.graphics.layer.GraphicsLayer?,
+    tabsOriginInBackdrop: () -> Offset,
     touchOffset: Offset? = null
-): Modifier =
-    this.liquidGlassSurface(
-        shape = CircleShape,
-        tone = LiquidGlassTone.REGULAR,
-        touchOffset = touchOffset,
-        interactiveBoost = interactiveBoost,
-        refractionDp = if (highRefraction) 40.dp else 22.dp,
-        dispersionDp = if (highRefraction) 14.dp else 8.dp,
-        blurDp = if (highRefraction) 2.5.dp else 4.dp,
-        tintAlphaOverride = if (highRefraction) {
-            if (interactiveBoost) 0.11f else 0.06f
-        } else {
-            if (interactiveBoost) 0.18f else 0.12f
-        },
-        motionEnergy = motionEnergy,
-        motionDir = motionDir
-    )
+): Modifier {
+    val active = pressProgress > 0.02f
+    val restPillColor = Color.White.copy(alpha = 0.13f * (1f - pressProgress * 0.65f))
+    if (!refractBackdropTrack) {
+        return this
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = lerp(0.14f, 0.20f, pressProgress)))
+    }
+    return this
+        .clip(CircleShape)
+        .background(restPillColor)
+        .then(
+            if (active) {
+                Modifier.liquidGlassSurface(
+                    shape = CircleShape,
+                    tone = LiquidGlassTone.REGULAR,
+                    touchOffset = touchOffset,
+                    interactiveBoost = true,
+                    refractionHeightDp = 11.dp * pressProgress,
+                    refractionAmountDp = 15.dp * pressProgress,
+                    blurDp = 0.dp,
+                    tintAlphaOverride = 0.03f,
+                    chromaticAberration = true,
+                    highlightAlpha = 0.62f * pressProgress,
+                    extraBackdropLayer = tabsBackdropLayer,
+                    extraBackdropOriginInBackdrop = tabsOriginInBackdrop
+                )
+            } else {
+                Modifier
+            }
+        )
+}
 
 @Composable
 fun LiquidSegmentedTabs(
@@ -433,30 +464,25 @@ private fun LiquidGlassSwitcherTrack(
     val activeFraction = (if (isDragging) dragRatio else lensPos.value)
         .coerceIn(0f, (itemCount - 1).coerceAtLeast(0).toFloat())
     val travelDist = abs(selectedIndex.toFloat() - activeFraction)
-    val motionDir = if (selectedIndex >= activeFraction) 1f else -1f
-    val motionEnergy by animateFloatAsState(
-        targetValue = (travelDist * 2.4f + if (isHolding || isDragging) 0.78f else 0f).coerceIn(0f, 1.5f),
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
-        label = "lensMotion"
+    val pressProgress by animateFloatAsState(
+        targetValue = if (isHolding || isDragging || travelDist > 0.04f) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.74f, stiffness = Spring.StiffnessMediumLow),
+        label = "lensPressProgress"
     )
 
-    // Uniform dp bloom around all 4 sides keeps the pill circular caps strictly concentric
-    // with the outer bar ends across both 2-tab and 3-tab controls.
-    val targetBloomDp = when {
-        isHolding || isDragging -> 6.dp
-        travelDist > 0.04f -> 5.dp
-        else -> 0.dp
-    }
+    val targetBloomDp = 6.dp * pressProgress
     val bloomDp by animateDpAsState(
         targetValue = targetBloomDp,
-        animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium),
+        animationSpec = spring(dampingRatio = 0.66f, stiffness = Spring.StiffnessMedium),
         label = "glassBloom"
     )
 
     val density = LocalDensity.current
     val touchSlop = LocalViewConfiguration.current.touchSlop
-    // Keep outer box unclipped so the active optical lens blooms cleanly when held/dragged,
-    // while Child 0 captures live backdrop refraction without any dark backing shadow bar.
+    val backdropState = LocalLiquidGlassBackdrop.current
+    val tabsBackdropLayer = rememberGraphicsLayer()
+    var tabsOriginInBackdrop by remember { mutableStateOf(Offset.Zero) }
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
@@ -470,12 +496,12 @@ private fun LiquidGlassSwitcherTrack(
                         Modifier.liquidGlassSurface(
                             shape = CircleShape,
                             tone = trackTone,
-                            refractionDp = 30.dp,
-                            dispersionDp = 12.dp,
-                            blurDp = 4.dp,
-                            tintAlphaOverride = 0.05f,
-                            motionEnergy = motionEnergy * 0.55f,
-                            motionDir = motionDir
+                            refractionHeightDp = 20.dp,
+                            refractionAmountDp = 22.dp,
+                            blurDp = 7.dp,
+                            tintAlphaOverride = 0.28f,
+                            chromaticAberration = false,
+                            highlightAlpha = 0.34f
                         )
                     } else {
                         Modifier
@@ -562,6 +588,48 @@ private fun LiquidGlassSwitcherTrack(
                     }
                 }
         ) {
+            // Hidden magnified accent layer recorded exclusively for optical droplet refraction while pressing/sliding
+            if (refractBackdropTrack) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onGloballyPositioned { coords ->
+                            val rootOrg = backdropState?.rootOriginProvider?.invoke() ?: Offset.Zero
+                            tabsOriginInBackdrop = coords.positionInWindow() - rootOrg
+                        }
+                        .drawWithContent {
+                            tabsBackdropLayer.colorFilter = ColorFilter.tint(HabitsColors.Primary)
+                            tabsBackdropLayer.record(
+                                density = this,
+                                layoutDirection = layoutDirection,
+                                size = IntSize(
+                                    size.width.roundToInt().coerceAtLeast(1),
+                                    size.height.roundToInt().coerceAtLeast(1)
+                                )
+                            ) {
+                                this@drawWithContent.drawContent()
+                            }
+                        }
+                        .graphicsLayer {
+                            val zoom = lerp(1f, 1.16f, pressProgress)
+                            scaleX = zoom
+                            scaleY = zoom
+                        }
+                ) {
+                    for (idx in 0 until itemCount) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            itemContent(idx, activeFraction)
+                        }
+                    }
+                }
+            }
+
             Box(
                 modifier = Modifier
                     .layout { measurable, constraints ->
@@ -576,13 +644,13 @@ private fun LiquidGlassSwitcherTrack(
                         }
                     }
                     .graphicsLayer {
-                        scaleX = 1f + (motionEnergy * 0.04f)
+                        scaleX = 1f + (pressProgress * 0.04f)
                     }
                     .liquidGlassLensSurface(
-                        interactiveBoost = isHolding || isDragging || travelDist > 0.04f,
-                        highRefraction = refractBackdropTrack,
-                        motionEnergy = motionEnergy,
-                        motionDir = motionDir,
+                        pressProgress = pressProgress,
+                        refractBackdropTrack = refractBackdropTrack,
+                        tabsBackdropLayer = if (refractBackdropTrack) tabsBackdropLayer else null,
+                        tabsOriginInBackdrop = { tabsOriginInBackdrop },
                         touchOffset = pointerTouch?.let { pt ->
                             val leftPx = ((totalPx / itemCount.coerceAtLeast(1)) * activeFraction)
                             Offset(pt.x - leftPx + bloomPx, pt.y + bloomPx)
