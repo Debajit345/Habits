@@ -1,0 +1,161 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Soft ambient drop shadow lifting the Liquid Glass disc off the Smoked Dark Slate canvas -->
+    <path android:pathData="M54,23.5 A32,32 0 1,0 54,87.5 A32,32 0 1,0 54,23.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="55.5"
+                android:gradientRadius="32"
+                android:type="radial">
+                <item
+                    android:color="#78000000"
+                    android:offset="0.72" />
+                <item
+                    android:color="#2E000000"
+                    android:offset="0.88" />
+                <item
+                    android:color="#00000000"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Main Frosted Liquid Glass Lens Disc (r = 28.5 inside Android 66dp adaptive safe zone) -->
+    <path android:pathData="M54,25.5 A28.5,28.5 0 1,0 54,82.5 A28.5,28.5 0 1,0 54,25.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="74"
+                android:endY="80"
+                android:startX="32"
+                android:startY="28"
+                android:type="linear">
+                <item
+                    android:color="#2EFFFFFF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#162A303D"
+                    android:offset="0.45" />
+                <item
+                    android:color="#24161920"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Upper-left dome specular sheen on the glass lens -->
+    <path android:pathData="M54,26.2 A27.8,27.8 0 1,0 54,81.8 A27.8,27.8 0 1,0 54,26.2 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="43"
+                android:centerY="38"
+                android:gradientRadius="34"
+                android:type="radial">
+                <item
+                    android:color="#30FFFFFF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#0C64D2FF"
+                    android:offset="0.55" />
+                <item
+                    android:color="#00FFFFFF"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Chromatic Liquid Glass bevel edge (icy top-left specular -> subtle emerald bottom-right bounce) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,25.8 A28.2,28.2 0 1,0 54,82.2 A28.2,28.2 0 1,0 54,25.8 Z"
+        android:strokeWidth="1.25">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="76"
+                android:endY="76"
+                android:startX="32"
+                android:startY="32"
+                android:type="linear">
+                <item
+                    android:color="#B3FFFFFF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#5564D2FF"
+                    android:offset="0.32" />
+                <item
+                    android:color="#18FFFFFF"
+                    android:offset="0.65" />
+                <item
+                    android:color="#6630D158"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle inner Focus Budget Ring track -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,32.5 A21.5,21.5 0 1,0 54,75.5 A21.5,21.5 0 1,0 54,32.5"
+        android:strokeColor="#22FFFFFF"
+        android:strokeWidth="3.8" />
+
+    <!-- Luminous Apple Focus Budget Ring progress sweep (~285 deg clockwise) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,32.5 A21.5,21.5 0 1,1 33.23,48.44"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.8">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="33"
+                android:endY="60"
+                android:startX="54"
+                android:startY="32"
+                android:type="linear">
+                <item
+                    android:color="#FF30D158"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FF64D2FF"
+                    android:offset="0.52" />
+                <item
+                    android:color="#FF5AF28B"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Sculpted Alabaster "H" monogram centered inside Focus Ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M45.8,44.8 L45.8,63.2 M62.2,44.8 L62.2,63.2 M45.8,54 L62.2,54"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.8">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="54"
+                android:endY="64"
+                android:startX="54"
+                android:startY="44"
+                android:type="linear">
+                <item
+                    android:color="#FFFFFFFF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FFE2E8F0"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Glowing Focus cap highlight bead at the end of the ring sweep -->
+    <path
+        android:fillColor="#CCFFFFFF"
+        android:pathData="M33.23,48.44 m-1.4,0 a1.4,1.4 0 1,0 2.8,0 a1.4,1.4 0 1,0 -2.8,0" />
+</vector>
